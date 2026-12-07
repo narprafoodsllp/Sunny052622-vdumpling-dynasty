@@ -19,6 +19,8 @@ const PrivacyPage = lazy(() => import('./pages/PrivacyPage'));
 const RefundPage = lazy(() => import('./pages/RefundPage'));
 const ShippingPage = lazy(() => import('./pages/ShippingPage'));
 const ContactPage = lazy(() => import('./pages/ContactPage'));
+const OutletsPage = lazy(() => import('./pages/OutletsPage'));
+const OutletPage = lazy(() => import('./pages/OutletPage'));
 
 // Loading fallback component
 const PageLoader = () => (
@@ -116,6 +118,8 @@ const AppContent = () => {
             <Route path="/refund"   element={<RefundPage />} />
             <Route path="/shipping" element={<ShippingPage />} />
             <Route path="/contact"  element={<ContactPage />} />
+            <Route path="/outlets"  element={<OutletsPage />} />
+            <Route path="/outlets/:outletId" element={<OutletPage />} />
           </Route>
         </Routes>
       </Suspense>

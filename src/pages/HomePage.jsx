@@ -429,7 +429,7 @@ const Story = () => {
                             <p className="font-display font-extrabold text-royal text-sm tracking-mega">NEXT</p>
                             <h3 className="font-display font-extrabold text-ink text-xl sm:text-2xl mt-0.5">Your city?</h3>
                             <p className="text-ink/60 mt-1.5 leading-relaxed text-[15px]">
-                                Franchise enquiries are open — <a href="mailto:ceo@narprafood.com" className="text-crimson font-semibold underline decoration-2 underline-offset-2">write to us</a>.
+                                Franchise enquiries are open — <a href="mailto:ceo@narprafoods.com" className="text-crimson font-semibold underline decoration-2 underline-offset-2">write to us</a>.
                             </p>
                         </li>
                     </ol>
@@ -884,7 +884,7 @@ const Franchise = () => {
                     Franchise with VDumpling Dynasty.
                 </p>
                 <div className="rv mt-8 flex flex-col sm:flex-row justify-center gap-3" style={{ '--rv-delay': '0.2s' }}>
-                    <a href="mailto:ceo@narprafood.com?subject=Franchise%20Enquiry%20—%20VDumpling%20Dynasty" className="inline-flex items-center justify-center gap-2 rounded-full bg-white text-crimson font-bold px-8 py-4 hover:bg-rice transition-colors active:scale-[0.98]">
+                    <a href="mailto:ceo@narprafoods.com?subject=Franchise%20Enquiry%20—%20VDumpling%20Dynasty" className="inline-flex items-center justify-center gap-2 rounded-full bg-white text-crimson font-bold px-8 py-4 hover:bg-rice transition-colors active:scale-[0.98]">
                         <Mail size={17} /> Franchise Enquiry
                     </a>
                     <a href="tel:+919040018192" className="inline-flex items-center justify-center gap-2 rounded-full border-2 border-white/40 text-white font-bold px-8 py-4 hover:bg-white/10 transition-colors active:scale-[0.98]">
@@ -902,10 +902,10 @@ const Franchise = () => {
 const HomePage = () => (
     <>
         <Helmet>
-            <title>VDumpling Dynasty | Mo:Mo, Dim Sum & Pan-Asian Kitchen — Bhubaneswar & Cuttack</title>
+            <title>VDumpling Dynasty | Mo:Mo, Dim Sum & Pan-Asian Kitchen — Bhubaneswar, Cuttack & Jatni</title>
             <meta
                 name="description"
-                content="Odisha's first home-grown Mo:Mo brand. Authentic Nepalese momos, dim sum, wok-tossed noodles, fried rice, thukpa & starters — 130+ dishes across Bhubaneswar & Cuttack. Swiggy Best in Momo '25 & '26."
+                content="Odisha's first home-grown Mo:Mo brand. Authentic Nepalese momos, dim sum, wok-tossed noodles, fried rice, thukpa & starters — 130+ dishes across Bhubaneswar, Cuttack & Jatni. Swiggy Best in Momo '25 & '26."
             />
             <link rel="canonical" href="https://narprafoods.com/" />
         </Helmet>

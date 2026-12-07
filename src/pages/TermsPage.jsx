@@ -30,7 +30,7 @@ const TermsPage = () => (
         <Section title="1. About Us">
           <p>
             VDumpling Dynasty is a brand operated by <strong>Narprabha Foods LLP</strong>, a limited liability partnership registered in India,
-            with outlets in Bhubaneswar and Cuttack, Odisha. Our website is <strong>narprafoods.com</strong>.
+            with outlets in Bhubaneswar, Cuttack and Jatni, Odisha. Our website is <strong>narprafoods.com</strong>.
           </p>
         </Section>
 
@@ -88,7 +88,7 @@ const TermsPage = () => (
 
         <Section title="9. Contact">
           <p>
-            For any questions regarding these Terms, please contact us at <a href="mailto:ceo@narprafood.com" className="text-nepal-red hover:underline">ceo@narprafood.com</a> or
+            For any questions regarding these Terms, please contact us at <a href="mailto:ceo@narprafoods.com" className="text-nepal-red hover:underline">ceo@narprafoods.com</a> or
             visit our <Link to="/contact" className="text-nepal-red hover:underline">Contact page</Link>.
           </p>
         </Section>

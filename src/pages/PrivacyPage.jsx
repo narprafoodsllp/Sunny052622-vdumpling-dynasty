@@ -85,7 +85,7 @@ const PrivacyPage = () => (
             <li>Request correction of inaccurate data</li>
             <li>Request deletion of your data (subject to legal obligations)</li>
           </ul>
-          <p>To exercise these rights, email us at <a href="mailto:ceo@narprafood.com" className="text-nepal-red hover:underline">ceo@narprafood.com</a>.</p>
+          <p>To exercise these rights, email us at <a href="mailto:ceo@narprafoods.com" className="text-nepal-red hover:underline">ceo@narprafoods.com</a>.</p>
         </Section>
 
         <Section title="8. Cookies">
@@ -103,7 +103,7 @@ const PrivacyPage = () => (
 
         <Section title="10. Contact">
           <p>
-            For privacy-related queries, contact us at <a href="mailto:ceo@narprafood.com" className="text-nepal-red hover:underline">ceo@narprafood.com</a>.
+            For privacy-related queries, contact us at <a href="mailto:ceo@narprafoods.com" className="text-nepal-red hover:underline">ceo@narprafoods.com</a>.
           </p>
         </Section>
 

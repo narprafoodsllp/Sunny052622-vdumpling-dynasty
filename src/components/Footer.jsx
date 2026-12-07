@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Phone, Mail, MapPin, Facebook, Instagram, ArrowUpRight } from 'lucide-react';
-import { OUTLETS, getMapUrl } from '../data';
+import { OUTLETS, getOutletPath } from '../data';
 import { ELITE_ENABLED } from '../config/features';
 
 const Footer = () => (
@@ -55,6 +55,7 @@ const Footer = () => (
                             <li><Link to="/" state={{ scrollTo: 'elite-card' }} className="hover:text-white transition-colors">VDD Elite Card</Link></li>
                         )}
                         <li><Link to="/scan-and-order" className="hover:text-white transition-colors">Scan &amp; Order</Link></li>
+                        <li><Link to="/outlets" className="hover:text-white transition-colors">All Outlets</Link></li>
                         <li><Link to="/contact" className="hover:text-white transition-colors">Contact &amp; Franchise</Link></li>
                     </ul>
                 </div>
@@ -74,10 +75,8 @@ const Footer = () => (
                                         </span>
                                     </span>
                                 ) : (
-                                    <a
-                                        href={getMapUrl(o)}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
+                                    <Link
+                                        to={getOutletPath(o)}
                                         className="group flex items-start gap-2 hover:text-white transition-colors"
                                     >
                                         <MapPin size={14} className="text-crimson mt-0.5 flex-shrink-0" />
@@ -85,7 +84,7 @@ const Footer = () => (
                                             {o.name.replace('VDD ', '')}
                                             <ArrowUpRight size={11} className="inline ml-1 opacity-0 group-hover:opacity-100 transition-opacity" />
                                         </span>
-                                    </a>
+                                    </Link>
                                 )}
                             </li>
                         ))}
@@ -102,8 +101,8 @@ const Footer = () => (
                             </a>
                         </li>
                         <li>
-                            <a href="mailto:ceo@narprafood.com" className="flex items-center gap-2 hover:text-white transition-colors">
-                                <Mail size={14} className="text-crimson flex-shrink-0" /> ceo@narprafood.com
+                            <a href="mailto:ceo@narprafoods.com" className="flex items-center gap-2 hover:text-white transition-colors">
+                                <Mail size={14} className="text-crimson flex-shrink-0" /> ceo@narprafoods.com
                             </a>
                         </li>
                     </ul>

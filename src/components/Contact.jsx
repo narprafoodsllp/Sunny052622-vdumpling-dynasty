@@ -17,7 +17,7 @@ const Contact = () => {
             const body = encodeURIComponent(
                 `Name: ${formData.name}\nEmail: ${formData.email}\n\n${formData.message}`
             );
-            window.location.href = `mailto:ceo@narprafood.com?subject=${subject}&body=${body}`;
+            window.location.href = `mailto:ceo@narprafoods.com?subject=${subject}&body=${body}`;
             setFormData({ name: '', email: '', message: '' });
         }
     };
@@ -94,7 +94,7 @@ const Contact = () => {
                             <Mail className="w-6 h-6 text-nepal-red mt-1 flex-shrink-0" />
                             <div>
                                 <h4 className="font-semibold text-gray-800">Email Us</h4>
-                                <a href="mailto:ceo@narprafood.com" className="text-nepal-blue hover:underline transition duration-200">ceo@narprafood.com</a>
+                                <a href="mailto:ceo@narprafoods.com" className="text-nepal-blue hover:underline transition duration-200">ceo@narprafoods.com</a>
                             </div>
                         </div>
                         <div className="flex items-start space-x-4">
