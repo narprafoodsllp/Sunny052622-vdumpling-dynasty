@@ -2,13 +2,13 @@ import React from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 import { MapPin, Phone, Mail, Clock } from 'lucide-react';
-import { OUTLETS, getMapUrl } from '../data';
+import { OUTLETS, getMapUrl, getOutletPath } from '../data';
 
 const ContactPage = () => (
   <>
     <Helmet>
       <title>Contact &amp; Order | VDumpling Dynasty</title>
-      <meta name="description" content="Order from VDumpling Dynasty — call us, visit your nearest outlet, or place a dine-in order. Outlets in Bhubaneswar and Cuttack." />
+      <meta name="description" content="Order from VDumpling Dynasty — call us, visit your nearest outlet, or place a dine-in order. Outlets in Bhubaneswar, Cuttack and Jatni." />
       <link rel="canonical" href="https://narprafoods.com/contact" />
     </Helmet>
 
@@ -60,7 +60,7 @@ const ContactPage = () => (
               </div>
               <div>
                 <p className="text-xs text-gray-400 font-medium uppercase tracking-wide">Email</p>
-                <a href="mailto:ceo@narprafood.com" className="text-gray-900 font-semibold hover:text-nepal-red transition-colors">ceo@narprafood.com</a>
+                <a href="mailto:ceo@narprafoods.com" className="text-gray-900 font-semibold hover:text-nepal-red transition-colors">ceo@narprafoods.com</a>
               </div>
             </div>
             <div className="flex items-center gap-3">
@@ -69,7 +69,7 @@ const ContactPage = () => (
               </div>
               <div>
                 <p className="text-xs text-gray-400 font-medium uppercase tracking-wide">Hours</p>
-                <p className="text-gray-900 font-semibold">11:00 AM – 10:00 PM, All Days</p>
+                <p className="text-gray-900 font-semibold">12:00 PM – 2:30 PM and 4:30 PM – 11:00 PM, All Days</p>
               </div>
             </div>
           </div>
@@ -101,6 +101,11 @@ const ContactPage = () => (
                     )}
                   </p>
                   <p className="text-gray-500 text-sm mt-0.5">{outlet.shortAddress}</p>
+                  {!outlet.comingSoon && (
+                    <Link to={getOutletPath(outlet)} className="text-nepal-red text-xs font-semibold hover:underline mt-1 mr-4 inline-block">
+                      Outlet details →
+                    </Link>
+                  )}
                   {!outlet.comingSoon && (
                     <a
                       href={getMapUrl(outlet)}

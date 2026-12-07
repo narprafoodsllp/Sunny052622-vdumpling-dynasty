@@ -44,7 +44,7 @@ const RefundPage = () => (
           </p>
           <p>
             If a payment is debited but no confirmation is received within 24 hours, please write to us at{' '}
-            <a href="mailto:ceo@narprafood.com" className="text-nepal-red hover:underline">ceo@narprafood.com</a> with your payment reference.
+            <a href="mailto:ceo@narprafoods.com" className="text-nepal-red hover:underline">ceo@narprafoods.com</a> with your payment reference.
             We will investigate and process a refund within <strong>7 business days</strong> if the registration cannot be confirmed.
           </p>
         </Section>
@@ -57,7 +57,7 @@ const RefundPage = () => (
         </Section>
 
         <Section title="4. How to Request a Refund">
-          <p>To request a refund, please email <a href="mailto:ceo@narprafood.com" className="text-nepal-red hover:underline">ceo@narprafood.com</a> with:</p>
+          <p>To request a refund, please email <a href="mailto:ceo@narprafoods.com" className="text-nepal-red hover:underline">ceo@narprafoods.com</a> with:</p>
           <ul className="list-disc pl-5 space-y-1">
             <li>Your full name and mobile number</li>
             <li>Order ID or payment reference number</li>

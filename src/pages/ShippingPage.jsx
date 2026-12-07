@@ -77,7 +77,7 @@ const ShippingPage = () => (
         <Section title="6. Contact">
           <p>
             For any delivery-related concerns, contact the outlet directly or email us at{' '}
-            <a href="mailto:ceo@narprafood.com" className="text-nepal-red hover:underline">ceo@narprafood.com</a>.
+            <a href="mailto:ceo@narprafoods.com" className="text-nepal-red hover:underline">ceo@narprafoods.com</a>.
           </p>
         </Section>
 
