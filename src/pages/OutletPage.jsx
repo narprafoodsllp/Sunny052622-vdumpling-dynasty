@@ -244,10 +244,12 @@ const OutletPage = () => {
                 <dt className="font-bold text-gray-900">Do you serve mayo with Mo:Mo?</dt>
                 <dd className="text-gray-600 mt-1">No. Every plate comes with our peanut chutney and red chutney.</dd>
               </div>
-              <div>
-                <dt className="font-bold text-gray-900">Do I earn rewards here?</dt>
-                <dd className="text-gray-600 mt-1">Yes. Give your mobile number at the counter and earn 1 Tangka for every ₹10 you spend. Tell us before billing if you want to redeem.</dd>
-              </div>
+              {outlet.loyalty !== false && (
+                <div>
+                  <dt className="font-bold text-gray-900">Do I earn rewards here?</dt>
+                  <dd className="text-gray-600 mt-1">Yes. Give your mobile number at the counter and earn 1 Tangka for every ₹10 you spend. Tell us before billing if you want to redeem.</dd>
+                </div>
+              )}
               <div>
                 <dt className="font-bold text-gray-900">Which areas is this outlet closest to?</dt>
                 <dd className="text-gray-600 mt-1">{outlet.nearby.join(', ')}.</dd>

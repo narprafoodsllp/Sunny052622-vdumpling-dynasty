@@ -45,10 +45,9 @@ export const OUTLETS = [
         mapQuery: 'VDumpling Dynasty Galaxia Garden Infocity Avenue Patia Bhubaneswar',
         orderUrl: 'https://vddynasty.petpooja.com/menu',
         borderColor: 'nepal-blue',
-        momoOnly: true, // Patia serves the Mo:Mo and dumpling range, not the full kitchen menu
         opened: 'January 2025',
         landmark: 'Galaxia Garden, on Infocity Avenue',
-        intro: 'Our Patia kitchen opened in January 2025 for the Infocity and KIIT side of the city. It is a Mo:Mo and dumpling counter: a quick stop for a steamed plate at lunch or jhol and kothey Mo:Mo with friends in the evening.',
+        intro: 'Our Patia kitchen opened in January 2025 for the Infocity and KIIT side of the city. It is a quick stop for a Mo:Mo lunch between meetings, or an evening of jhol Mo:Mo, thukpa, noodles and starters with friends.',
         nearby: ['Patia', 'Infocity', 'KIIT', 'Chandrasekharpur'],
     },
     {
@@ -58,8 +57,9 @@ export const OUTLETS = [
         city: 'Bhubaneswar',
         streetAddress: '109, Station Road, Saheed Nagar',
         postalCode: '751007',
-        phone: '+919040018192',
-        phoneDisplay: '+91 90400 18192',
+        phone: '+919040088109',
+        phoneDisplay: '+91 90400 88109',
+        loyalty: false, // franchise outlet: Tangkas rewards do not apply here
         address: 'VDumpling Dynasty, 109, Station Road, Saheed Nagar, Bhubaneswar, Odisha, India - 751007',
         shortAddress: '109, Station Road, Saheed Nagar, Bhubaneswar - 751007',
         mapQuery: 'VDumpling Dynasty 109 Station Road Saheed Nagar Bhubaneswar',
