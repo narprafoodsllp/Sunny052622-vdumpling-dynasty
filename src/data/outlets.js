@@ -57,8 +57,10 @@ export const OUTLETS = [
         city: 'Bhubaneswar',
         streetAddress: '109, Station Road, Saheed Nagar',
         postalCode: '751007',
-        phone: '+919040088109',
-        phoneDisplay: '+91 90400 88109',
+        phone: '+918249875829',
+        phoneDisplay: '+91 82498 75829',
+        altPhone: '+919040088109',
+        altPhoneDisplay: '+91 90400 88109',
         loyalty: false, // franchise outlet: Tangkas rewards do not apply here
         address: 'VDumpling Dynasty, 109, Station Road, Saheed Nagar, Bhubaneswar, Odisha, India - 751007',
         shortAddress: '109, Station Road, Saheed Nagar, Bhubaneswar - 751007',
