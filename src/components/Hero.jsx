@@ -12,7 +12,7 @@ const Hero = ({ onNavigate, onOpenOutletModal }) => (
                     From Peak to Eat!
                 </h2>
                 <p className="text-gray-600 mb-6 sm:mb-10 text-base sm:text-lg leading-relaxed">
-                    VDumpling Dynasty is a vibrant Quick Service Restaurant (QSR) brand located in India, specializing in authentic Nepalese, Tibetan, and Pan Asian cuisines. Our mission is to bring the rich, diverse flavors of the Himalayas to the urban landscape of India, providing a delightful dining experience that blends tradition with modernity.
+                    VDumpling Dynasty is a vibrant Quick Service Restaurant (QSR) brand located in India, specializing in Nepalese, Tibetan, and Pan Asian cuisines. Our mission is to bring the rich, diverse flavors of the Himalayas to the urban landscape of India, providing a delightful dining experience that blends tradition with modernity.
                 </p>
                 <Link
                     to="/menu"

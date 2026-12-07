@@ -6,7 +6,7 @@ const MenuTeaser = ({ onNavigate, onOpenOutletModal }) => (
         <div className="container mx-auto px-6 text-center">
             <h2 className="text-4xl font-extrabold mb-4">Ready for Amazing Momos?</h2>
             <p className="mb-10 text-lg max-w-xl mx-auto text-blue-100">
-                Explore our full menu of authentic dumplings, hearty thukpas, and delicious Himalayan-inspired dishes.
+                Explore our full menu of dumplings, hearty thukpas, and delicious Himalayan-inspired dishes.
             </p>
             <Link
                 to="/menu"

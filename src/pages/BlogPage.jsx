@@ -9,7 +9,7 @@ const BlogPage = () => {
         <div className="min-h-screen bg-gray-50 flex flex-col">
             <Helmet>
                 <title>Blog | VDumpling Dynasty - Best Momos in Bhubaneswar</title>
-                <meta name="description" content="Read our latest stories about authentic momos, food culture in Bhubaneswar, and why we serve the best dumplings in Patia and Saheed Nagar." />
+                <meta name="description" content="Read our latest stories about momos, food culture in Bhubaneswar, and why we serve the best dumplings in Patia and Saheed Nagar." />
                 <meta name="keywords" content="momo blog, food blog bhubaneswar, best momo stories, dumpling dynasty blog" />
             </Helmet>
 

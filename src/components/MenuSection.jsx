@@ -17,11 +17,11 @@ const MenuSection = ({ onNavigate, onOpenOutletModal }) => (
                 </div>
                 <div className="p-6 bg-white rounded-lg shadow-md border-b-4 border-nepal-blue">
                     <h3 className="text-xl font-bold text-gray-800 mb-3">Momo</h3>
-                    <p className="text-gray-600">Traditional Nepali momos steamed, fried, or in soup.</p>
+                    <p className="text-gray-600">Nepali-style momos steamed, fried, or in soup.</p>
                 </div>
                 <div className="p-6 bg-white rounded-lg shadow-md border-b-4 border-yellow-500">
                     <h3 className="text-xl font-bold text-gray-800 mb-3">Dim Sum</h3>
-                    <p className="text-gray-600">Authentic dim sum selections with exquisite flavors.</p>
+                    <p className="text-gray-600">Dim sum selections with exquisite flavors.</p>
                 </div>
                 <div className="p-6 bg-white rounded-lg shadow-md border-b-4 border-green-500">
                     <h3 className="text-xl font-bold text-gray-800 mb-3">Mains And Sides</h3>

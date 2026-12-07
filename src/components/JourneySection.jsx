@@ -13,11 +13,11 @@ const JourneySection = () => {
     const journeyImages = [
         { src: "/images/journey/steaming-process.jpg", alt: "Momos being steamed to perfection" },
         { src: "/images/journey/happy-customers.jpg", alt: "Happy customers enjoying momos" },
-        { src: "/images/journey/fresh-dough.jpg", alt: "Freshly prepared momo dough" },
+        { src: "/images/journey/fresh-dough.jpg", alt: "Momo dough being prepared" },
         { src: "/images/journey/restaurant-interior.jpg", alt: "Vibrant interior of VDumpling Dynasty" },
         { src: "/images/journey/momo-platter.jpg", alt: "A platter of delicious momos" },
         { src: "/images/journey/momo-platter1.jpg", alt: "Another delicious platter of assorted momos" },
-        { src: "/images/journey/fresh-ingredients.jpg", alt: "Showcase of fresh ingredients" },
+        { src: "/images/journey/fresh-ingredients.jpg", alt: "Ingredients on display" },
         { src: "/images/journey/community-event.jpg", alt: "VDumpling Dynasty at a community event" },
         { src: "/images/journey/chef-preparing.jpg", alt: "Chef preparing momos with passion" }
     ];
@@ -29,7 +29,7 @@ const JourneySection = () => {
                     <h2 className="text-2xl sm:text-3xl font-extrabold text-gray-900 mb-3">Our Story: From Dream to Dumpling</h2>
                     <h3 className="text-lg sm:text-xl font-semibold text-nepal-blue mb-4">Bringing Nepali Flavors to Bhubaneswar</h3>
                     <p className="text-gray-600 max-w-3xl mx-auto leading-relaxed text-sm sm:text-base">
-                        It started with a craving for authentic momos! Discover our journey of passion, learning, and sharing the incredible tastes of Nepal right here.
+                        It started with a craving for proper momos! Discover our journey of passion, learning, and sharing the incredible tastes of Nepal right here.
                     </p>
                 </div>
 

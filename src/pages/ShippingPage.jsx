@@ -31,7 +31,7 @@ const ShippingPage = () => (
           <p>
             VDumpling Dynasty (operated by Narprabha Foods LLP) is a Quick Service Restaurant (QSR) chain.
             We serve food at our dine-in outlets and through third-party delivery aggregators.
-            Our primary product — freshly prepared food — is not a physical product shipped via courier.
+            Our primary product — prepared food — is not a physical product shipped via courier.
           </p>
         </Section>
 
@@ -70,7 +70,7 @@ const ShippingPage = () => (
         <Section title="5. No Physical Product Shipping">
           <p>
             We do not ship physical merchandise, packaged food products, or any goods via postal or courier services at this time.
-            All food is prepared fresh and consumed on-site or delivered locally through our outlets.
+            All food is prepared to order and consumed on-site or delivered locally through our outlets.
           </p>
         </Section>
 

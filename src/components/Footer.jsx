@@ -31,7 +31,7 @@ const Footer = () => (
                     </div>
                     <p className="text-sm leading-relaxed">
                         Odisha's first home-grown Mo:Mo brand — Mo:Mo, dim sum, wok-tossed noodles
-                        &amp; Pan-Asian mains, made fresh daily since 2023.
+                        &amp; Pan-Asian mains, folded by hand and steamed to order since 2023.
                     </p>
                     <div className="flex items-center gap-3 mt-5">
                         <a href="https://www.instagram.com/vdumplingdynasty/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"
