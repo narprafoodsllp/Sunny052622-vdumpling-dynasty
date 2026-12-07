@@ -86,7 +86,7 @@ const OutletPage = () => {
     : 'Mo:Mo, thukpa, laphing, noodles and Pan-Asian starters';
   const pageUrl = `${SITE_URL}${getOutletPath(outlet)}`;
   const title = `Mo:Mo in ${place} | VDumpling Dynasty ${outlet.area}`;
-  const description = `VDumpling Dynasty ${outlet.area}: ${cuisineLine} at ${outlet.shortAddress}. Open ${OUTLET_HOURS_TEXT}. No mayo, pure paneer. Swiggy Best in Mo:Mo '25 & '26.`;
+  const description = `VDumpling Dynasty ${outlet.area}: ${cuisineLine} at ${outlet.shortAddress}. Open ${OUTLET_HOURS_TEXT}. No mayo. Omfed or Amul paneer. Swiggy Best in Mo:Mo '25 & '26.`;
   const others = OUTLETS.filter((o) => o.id !== outlet.id && !o.comingSoon);
 
   return (
@@ -128,8 +128,8 @@ const OutletPage = () => {
               <p className="text-gray-500 text-xs mt-0.5">Mo:Mo comes with our peanut chutney and red chutney.</p>
             </li>
             <li className="bg-white rounded-xl border border-gray-100 px-4 py-3">
-              <p className="font-extrabold text-gray-900">Pure paneer</p>
-              <p className="text-gray-500 text-xs mt-0.5">Packaged Omfed or Amul paneer in every paneer Mo:Mo.</p>
+              <p className="font-extrabold text-gray-900">Omfed or Amul paneer</p>
+              <p className="text-gray-500 text-xs mt-0.5">Packaged paneer in every paneer Mo:Mo. No analogue.</p>
             </li>
           </ul>
 
@@ -219,7 +219,7 @@ const OutletPage = () => {
             <h2 className="text-xl font-bold text-gray-900 mb-2">What to eat at {outlet.area}</h2>
             <p className="text-gray-500 text-sm mb-5">
               {outlet.momoOnly
-                ? 'Our Mo:Mo and dumpling range, made fresh through the day. The menu varies a little by outlet.'
+                ? 'Our Mo:Mo and dumpling range, steamed to order. The menu varies a little by outlet.'
                 : 'More than Mo:Mo: soups, noodles, rice and starters from the same kitchen.'}
             </p>
             <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-4">

@@ -158,7 +158,7 @@ const SIGNATURES = [
     { name: 'Jhol Mo:Mo', tag: 'Steamed', icon: Soup, desc: 'Steamed Mo:Mo drowned in a thin pahadi jhol of tomato & sesame.', price: 115, veg: true, unit: '5 pcs', imgs: ['/images/dishes/jhol-momo.jpg', '/images/blog/blog-1-momo.jpg'] },
     { name: 'Sadekho Mo:Mo', tag: 'Hand-mixed', icon: Flame, desc: 'Fried Mo:Mo tossed by hand in spicy, tangy Nepalese masala.', price: 105, veg: true, unit: '5 pcs', imgs: ['/images/dishes/sadekho-momo.jpg', '/images/blog/blog-2-sadeko.jpg'] },
     { name: 'Garlic Noodles', tag: 'Wok-tossed', icon: CookingPot, desc: 'Thin noodles wok-tossed with butter, garlic & red chilli flakes.', price: 155, veg: true, imgs: ['/images/dishes/garlic-noodles.jpg', '/images/blog/blog-3-thukpa.jpg'] },
-    { name: 'Prawns Dumpling', tag: 'Dim sum', icon: Soup, desc: 'Delicate fresh prawns with celery & sesame oil, topped with chilli oil.', price: 185, veg: false, unit: '5 pcs', imgs: ['/images/dishes/prawn-dumpling.jpg'] },
+    { name: 'Prawns Dumpling', tag: 'Dim sum', icon: Soup, desc: 'Delicate prawns with celery & sesame oil, topped with chilli oil.', price: 185, veg: false, unit: '5 pcs', imgs: ['/images/dishes/prawn-dumpling.jpg'] },
     { name: 'Chilli Chicken', tag: 'Starter', icon: Flame, desc: 'Chicken stir-fried with bell pepper, onion, garlic & in-house sauces.', price: 225, veg: false, imgs: ['/images/dishes/chilli-chicken.jpg'] },
     { name: 'Chicken Thukpa', tag: 'Noodle soup', icon: Soup, desc: 'Tibetan noodle soup with vegetables, chicken & a poached egg.', price: 265, veg: false, imgs: ['/images/dishes/chicken-thukpa.jpg'] },
     { name: 'Laphing', tag: 'Served cold', icon: Snowflake, desc: 'Cold-wrapped Tibetan classic with chilli oil & crushed Wai Wai.', price: 85, veg: true, imgs: ['/images/dishes/laphing.jpg'] },
@@ -905,7 +905,7 @@ const HomePage = () => (
             <title>VDumpling Dynasty | Mo:Mo, Dim Sum & Pan-Asian Kitchen — Bhubaneswar, Cuttack & Jatni</title>
             <meta
                 name="description"
-                content="Odisha's first home-grown Mo:Mo brand. Authentic Nepalese momos, dim sum, wok-tossed noodles, fried rice, thukpa & starters — 130+ dishes across Bhubaneswar, Cuttack & Jatni. Swiggy Best in Momo '25 & '26."
+                content="Odisha's first home-grown Mo:Mo brand. Nepalese momos, dim sum, wok-tossed noodles, fried rice, thukpa & starters — 130+ dishes across Bhubaneswar, Cuttack & Jatni. Swiggy Best in Momo '25 & '26."
             />
             <link rel="canonical" href="https://narprafoods.com/" />
         </Helmet>

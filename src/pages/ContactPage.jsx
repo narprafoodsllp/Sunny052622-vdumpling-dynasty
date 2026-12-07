@@ -36,7 +36,7 @@ const ContactPage = () => (
             </div>
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0 font-bold text-sm">3</div>
-              <p>Enjoy your freshly made Mo:Mo!</p>
+              <p>Enjoy your Mo:Mo, steamed to order!</p>
             </div>
           </div>
         </div>
