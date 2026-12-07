@@ -170,6 +170,11 @@ const OutletPage = () => {
                   <a href={`tel:${outlet.phone}`} className="text-gray-900 font-semibold hover:text-nepal-red transition-colors">
                     {outlet.phoneDisplay}
                   </a>
+                  {outlet.altPhone && (
+                    <a href={`tel:${outlet.altPhone}`} className="block text-gray-700 hover:text-nepal-red transition-colors">
+                      {outlet.altPhoneDisplay}
+                    </a>
+                  )}
                 </div>
               </div>
             </div>
