@@ -84,9 +84,9 @@ export const OUTLETS = [
         mapQuery: 'VDumpling Dynasty CDA Sector-9 Cuttack',
         orderUrl: 'https://vddynasty.petpooja.com/menu',
         borderColor: 'emerald-500',
-        opened: 'May 2026',
+        opened: 'April 2026',
         landmark: 'CDA Sector-9',
-        intro: 'VDumpling Dynasty came to Cuttack in 2026. Find us in CDA Sector-9 for Mo:Mo, thukpa, pepper chicken, laphing and the rest of the menu, with seating for groups.',
+        intro: 'VDumpling Dynasty came to Cuttack in April 2026. Find us in CDA Sector-9 for Mo:Mo, thukpa, pepper chicken, laphing and the rest of the menu, with seating for groups.',
         nearby: ['CDA', 'Sector 9', 'Bidanasi', 'Cuttack'],
     },
     {

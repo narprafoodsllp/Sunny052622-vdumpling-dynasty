@@ -86,7 +86,7 @@ const OutletPage = () => {
     : 'Mo:Mo, thukpa, laphing, noodles and Pan-Asian starters';
   const pageUrl = `${SITE_URL}${getOutletPath(outlet)}`;
   const title = `Mo:Mo in ${place} | VDumpling Dynasty ${outlet.area}`;
-  const description = `VDumpling Dynasty ${outlet.area}: ${cuisineLine} at ${outlet.shortAddress}. Open ${OUTLET_HOURS_TEXT}. Swiggy Best in Mo:Mo '25 & '26.`;
+  const description = `VDumpling Dynasty ${outlet.area}: ${cuisineLine} at ${outlet.shortAddress}. Open ${OUTLET_HOURS_TEXT}. No mayo, pure paneer. Swiggy Best in Mo:Mo '25 & '26.`;
   const others = OUTLETS.filter((o) => o.id !== outlet.id && !o.comingSoon);
 
   return (
@@ -120,6 +120,18 @@ const OutletPage = () => {
             <Award className="w-4 h-4 text-lantern flex-shrink-0" />
             <span>Swiggy <strong>Best in Mo:Mo</strong>, 2025 and 2026. Odisha's first home-grown Mo:Mo brand.</span>
           </div>
+
+          {/* Our promise */}
+          <ul className="grid grid-cols-2 gap-3 mb-6">
+            <li className="bg-white rounded-xl border border-gray-100 px-4 py-3">
+              <p className="font-extrabold text-gray-900">No mayo</p>
+              <p className="text-gray-500 text-xs mt-0.5">Mo:Mo comes with our peanut chutney and red chutney.</p>
+            </li>
+            <li className="bg-white rounded-xl border border-gray-100 px-4 py-3">
+              <p className="font-extrabold text-gray-900">Pure paneer</p>
+              <p className="text-gray-500 text-xs mt-0.5">Packaged Omfed or Amul paneer in every paneer Mo:Mo.</p>
+            </li>
+          </ul>
 
           {/* Visit */}
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sm:p-8 mb-6">
