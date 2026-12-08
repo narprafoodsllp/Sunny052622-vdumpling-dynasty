@@ -1,0 +1,9 @@
+{
+  "name": "VDumpling Dynasty Jatni pre-order",
+  "short_name": "VDD Pre-order",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#DC143C",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

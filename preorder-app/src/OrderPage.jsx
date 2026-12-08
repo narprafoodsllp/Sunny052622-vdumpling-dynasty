@@ -1,0 +1,229 @@
+import { useEffect, useMemo, useState } from 'react';
+import { MENU_ITEMS, MENU_CATEGORIES, CATEGORY_LABELS } from '../shared/menuData.js';
+import { OUTLET, MIN_ORDER, MAX_QTY, EXCLUDED_CATEGORIES, CUTOFF_MINUTES } from '../shared/config.js';
+import { nextRuns, formatTime } from '../shared/slots.js';
+import { rupee, dayLabel, api, saved } from './lib.js';
+
+const CATEGORIES = MENU_CATEGORIES.filter((c) => !EXCLUDED_CATEGORIES.includes(c) && MENU_ITEMS.some((m) => m.category === c));
+
+function VegMark({ isVeg }) {
+  const veg = isVeg === true;
+  const label = veg ? 'Vegetarian' : isVeg === 'egg' ? 'Contains egg' : 'Non-vegetarian';
+  const colour = veg ? 'border-green-700 text-green-700' : isVeg === 'egg' ? 'border-amber-600 text-amber-600' : 'border-red-700 text-red-700';
+  return (
+    <span role="img" aria-label={label} title={label} className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border-2 ${colour}`}>
+      <span className="h-1.5 w-1.5 rounded-full bg-current" />
+    </span>
+  );
+}
+
+function Stepper({ qty, onChange, name }) {
+  if (!qty) {
+    return (
+      <button onClick={() => onChange(1)} aria-label={`Add ${name}`} className="h-9 w-20 rounded-lg border border-brand bg-white text-sm font-semibold text-brand active:bg-red-50">
+        ADD
+      </button>
+    );
+  }
+  return (
+    <div className="flex h-9 w-20 items-center justify-between rounded-lg bg-brand text-white">
+      <button onClick={() => onChange(qty - 1)} aria-label={`Remove one ${name}`} className="h-9 w-7 text-lg font-bold">−</button>
+      <span aria-live="polite" className="text-sm font-semibold tabular-nums">{qty}</span>
+      <button onClick={() => onChange(Math.min(MAX_QTY, qty + 1))} aria-label={`Add one more ${name}`} className="h-9 w-7 text-lg font-bold">+</button>
+    </div>
+  );
+}
+
+export default function OrderPage() {
+  const [runs, setRuns] = useState(() => nextRuns());
+  const [dropId, setDropId] = useState(() => saved.get().dropId || '');
+  const [category, setCategory] = useState(CATEGORIES[0]);
+  const [vegOnly, setVegOnly] = useState(false);
+  const [cart, setCart] = useState({});
+  const [checkout, setCheckout] = useState(false);
+  const [form, setForm] = useState(() => ({ name: saved.get().name || '', phone: saved.get().phone || '', hostel: saved.get().hostel || '' }));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  // Cut-offs pass while the page is open, so refresh the run dates each minute.
+  useEffect(() => {
+    const t = setInterval(() => setRuns(nextRuns()), 60000);
+    return () => clearInterval(t);
+  }, []);
+
+  const run = runs.find((r) => r.id === dropId);
+  const lines = useMemo(
+    () => Object.entries(cart).map(([id, qty]) => ({ ...MENU_ITEMS.find((m) => m.id === Number(id)), qty })),
+    [cart]
+  );
+  const total = lines.reduce((s, l) => s + l.price * l.qty, 0);
+  const count = lines.reduce((s, l) => s + l.qty, 0);
+  const shortBy = Math.max(0, MIN_ORDER - total);
+  const visible = MENU_ITEMS.filter((m) => m.category === category && (!vegOnly || m.isVeg === true));
+
+  const setQty = (id, qty) => setCart((c) => {
+    const next = { ...c };
+    if (qty > 0) next[id] = qty; else delete next[id];
+    return next;
+  });
+
+  async function pay(e) {
+    e.preventDefault();
+    setError('');
+    setBusy(true);
+    try {
+      saved.set({ ...form, dropId });
+      const data = await api('/api/orders', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ...form, dropId, serviceDate: run.serviceDate, items: lines.map((l) => ({ id: l.id, qty: l.qty })) }),
+      });
+      if (data.demo) { window.location.href = `/status?order_id=${data.orderId}`; return; }
+      if (typeof window.Cashfree !== 'function') throw new Error('The payment page could not load. Check your connection and try again.');
+      await window.Cashfree({ mode: data.mode }).checkout({ paymentSessionId: data.paymentSessionId, redirectTarget: '_self' });
+    } catch (err) {
+      setError(err.message);
+      setRuns(nextRuns());
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto min-h-screen max-w-lg bg-white pb-28 shadow-sm">
+      <header className="bg-brand px-4 pb-5 pt-6 text-white">
+        <div className="flex items-center gap-3">
+          <img src="/logo.png" alt="" className="h-11 w-11 rounded-full bg-white" />
+          <div>
+            <h1 className="text-lg font-bold leading-tight">VDumpling Dynasty</h1>
+            <p className="text-sm text-white/90">Jatni · Campus pre-order</p>
+          </div>
+        </div>
+        <p className="mt-4 text-sm text-white/95">
+          Order by the cut-off, pay online, and collect hot Mo:Mo at your campus gate. Free delivery on orders of {rupee(MIN_ORDER)} or more.
+        </p>
+      </header>
+
+      <section aria-labelledby="where" className="px-4 pt-5">
+        <h2 id="where" className="text-sm font-semibold uppercase tracking-wide text-neutral-500">1. Where should we bring it?</h2>
+        <div className="mt-3 space-y-2">
+          {runs.map((r) => (
+            <label key={r.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${dropId === r.id ? 'border-brand bg-red-50' : 'border-neutral-200'}`}>
+              <input type="radio" name="drop" value={r.id} checked={dropId === r.id} onChange={() => setDropId(r.id)} className="h-4 w-4 accent-[#DC143C]" />
+              <span className="flex-1">
+                <span className="block font-semibold">{r.name}</span>
+                <span className="block text-sm text-neutral-600">{r.point} · {dayLabel(r.serviceDate, r.isToday)} at {formatTime(r.time)}</span>
+              </span>
+              <span className="text-right text-xs text-neutral-500">Order by<br /><span className="font-semibold text-neutral-800">{formatTime(r.cutoff)}</span></span>
+            </label>
+          ))}
+        </div>
+        {run && !run.isToday && (
+          <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            Today's order window for {run.name} has closed. This order will be delivered {dayLabel(run.serviceDate, false).replace(/^T/, 't')}.
+          </p>
+        )}
+      </section>
+
+      <section aria-labelledby="what" className="pt-6">
+        <div className="flex items-center justify-between px-4">
+          <h2 id="what" className="text-sm font-semibold uppercase tracking-wide text-neutral-500">2. Choose your food</h2>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={vegOnly} onChange={(e) => setVegOnly(e.target.checked)} className="h-4 w-4 accent-green-700" />
+            Veg only
+          </label>
+        </div>
+        <div className="no-scrollbar sticky top-0 z-10 mt-3 flex gap-2 overflow-x-auto border-b border-neutral-100 bg-white px-4 py-2" role="tablist" aria-label="Menu categories">
+          {CATEGORIES.map((c) => (
+            <button key={c} role="tab" aria-selected={category === c} onClick={() => setCategory(c)}
+              className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-medium ${category === c ? 'bg-ink text-white' : 'bg-neutral-100 text-neutral-700'}`}>
+              {CATEGORY_LABELS[c] || c}
+            </button>
+          ))}
+        </div>
+        <ul className="divide-y divide-neutral-100 px-4">
+          {visible.map((m) => (
+            <li key={m.id} className="flex items-start gap-3 py-3">
+              <span className="mt-1"><VegMark isVeg={m.isVeg} /></span>
+              <div className="min-w-0 flex-1">
+                <p className="font-medium leading-snug">{m.name}</p>
+                <p className="text-sm font-semibold">{rupee(m.price)}</p>
+                {m.description && <p className="mt-0.5 line-clamp-2 text-sm text-neutral-500">{m.description}</p>}
+              </div>
+              <Stepper qty={cart[m.id] || 0} onChange={(q) => setQty(m.id, q)} name={m.name} />
+            </li>
+          ))}
+          {visible.length === 0 && <li className="py-6 text-center text-sm text-neutral-500">No vegetarian items in this section.</li>}
+        </ul>
+      </section>
+
+      <footer className="px-4 pb-4 pt-8 text-center text-xs text-neutral-500">
+        <p>{OUTLET.name} · Orders close {CUTOFF_MINUTES} minutes before each run.</p>
+        <p className="mt-1">
+          Need help? <a className="underline" href={`https://wa.me/${OUTLET.whatsapp}`}>WhatsApp us</a> or call <a className="underline" href={`tel:${OUTLET.phone}`}>{OUTLET.phone.replace('+91', '+91 ')}</a>.
+        </p>
+      </footer>
+
+      {count > 0 && !checkout && (
+        <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-lg border-t border-neutral-200 bg-white p-3">
+          {shortBy > 0 && <p className="mb-2 text-center text-sm text-neutral-600">Add {rupee(shortBy)} more to reach the {rupee(MIN_ORDER)} minimum.</p>}
+          <button disabled={!run || shortBy > 0} onClick={() => { setError(''); setCheckout(true); }}
+            className="flex w-full items-center justify-between rounded-xl bg-brand px-4 py-3 font-semibold text-white disabled:bg-neutral-300">
+            <span>{count} {count === 1 ? 'item' : 'items'} · {rupee(total)}</span>
+            <span>{!run ? 'Choose a campus first' : 'Review order'}</span>
+          </button>
+        </div>
+      )}
+
+      {checkout && run && (
+        <div className="fixed inset-0 z-30 flex items-end justify-center bg-black/50" role="dialog" aria-modal="true" aria-labelledby="review-title">
+          <form onSubmit={pay} className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white p-4">
+            <div className="flex items-center justify-between">
+              <h2 id="review-title" className="text-lg font-bold">Review and pay</h2>
+              <button type="button" onClick={() => setCheckout(false)} className="rounded-lg px-3 py-1 text-sm font-medium text-neutral-600">Back to menu</button>
+            </div>
+            <p className="mt-2 rounded-lg bg-neutral-100 px-3 py-2 text-sm">
+              <span className="font-semibold">{run.point}</span> · {dayLabel(run.serviceDate, run.isToday)} at {formatTime(run.time)}
+            </p>
+            <ul className="mt-3 divide-y divide-neutral-100">
+              {lines.map((l) => (
+                <li key={l.id} className="flex items-center gap-3 py-2">
+                  <VegMark isVeg={l.isVeg} />
+                  <span className="min-w-0 flex-1 text-sm">{l.name}</span>
+                  <Stepper qty={l.qty} onChange={(q) => setQty(l.id, q)} name={l.name} />
+                  <span className="w-16 text-right text-sm font-semibold tabular-nums">{rupee(l.price * l.qty)}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-2 flex justify-between border-t border-neutral-200 pt-3 text-sm"><span>Delivery to the gate</span><span>Free</span></div>
+            <div className="mt-1 flex justify-between text-base font-bold"><span>To pay</span><span>{rupee(total)}</span></div>
+
+            <div className="mt-4 space-y-3">
+              <label className="block text-sm font-medium">Your name
+                <input required minLength={2} maxLength={60} autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2.5 text-base" />
+              </label>
+              <label className="block text-sm font-medium">Mobile number
+                <input required inputMode="numeric" pattern="[6-9][0-9]{9}" maxLength={10} autoComplete="tel-national" value={form.phone}
+                  onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, '') })} aria-describedby="phone-help"
+                  className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2.5 text-base" />
+                <span id="phone-help" className="mt-1 block text-xs font-normal text-neutral-500">10 digits. Our rider calls this number at the gate.</span>
+              </label>
+              <label className="block text-sm font-medium">Hostel and room <span className="font-normal text-neutral-500">(optional)</span>
+                <input maxLength={80} value={form.hostel} onChange={(e) => setForm({ ...form, hostel: e.target.value })}
+                  className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2.5 text-base" />
+              </label>
+            </div>
+
+            {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
+            {shortBy > 0 && <p className="mt-3 text-sm text-neutral-600">Add {rupee(shortBy)} more to reach the {rupee(MIN_ORDER)} minimum.</p>}
+
+            <button type="submit" disabled={busy || shortBy > 0 || count === 0} className="mt-4 w-full rounded-xl bg-brand px-4 py-3.5 font-semibold text-white disabled:bg-neutral-300">
+              {busy ? 'Opening payment…' : `Pay ${rupee(total)}`}
+            </button>
+            <p className="mt-2 text-center text-xs text-neutral-500">Secure payment by Cashfree. UPI, cards and net banking accepted.</p>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
