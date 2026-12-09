@@ -1,0 +1,11 @@
+{
+  "rewrites": [
+    {
+      "source": "/((?!api/|assets/|sw.js|manifest.webmanifest|icon).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "regions": [
+    "sin1"
+  ]
+}

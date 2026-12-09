@@ -1,0 +1,237 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { OUTLET, GST_PERCENT } from '../shared/config.js';
+import { billFor } from '../shared/bill.js';
+import { formatTime } from '../shared/slots.js';
+import { rupee, money, api } from './lib.js';
+
+const POLL_MS = 10000;
+const RING_MS = 4000;
+
+// A two-tone "tring tring" made in the browser, so no sound file is needed.
+function ring(ctx) {
+  const now = ctx.currentTime;
+  [0, 0.45].forEach((start) => {
+    [880, 1100].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.value = freq;
+      const t = now + start + i * 0.12;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.4, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.32);
+    });
+  });
+}
+
+function Slip({ order, run, date }) {
+  const bill = billFor(order.subtotal);
+  return (
+    <div className="print-slip">
+      {/* Kitchen order ticket */}
+      <section className="slip">
+        <p className="slip-title">KOT · CAMPUS PRE-ORDER</p>
+        <p className="slip-big">{run.name} · {formatTime(run.time)}</p>
+        <p>{date} · Order {order.id.slice(-6)}</p>
+        <p>{order.name} · {order.phone}</p>
+        {order.hostel && <p>{order.hostel}</p>}
+        <hr />
+        {order.items.map((i) => <p key={i.id} className="slip-line"><span className="slip-qty">{i.qty} ×</span> {i.name}</p>)}
+      </section>
+      {/* Customer bill */}
+      <section className="slip slip-break">
+        <p className="slip-title">{OUTLET.name}</p>
+        <p>{OUTLET.legalName}</p>
+        <p>{OUTLET.address}</p>
+        {OUTLET.gstin && <p>GSTIN {OUTLET.gstin}</p>}
+        {OUTLET.fssai && <p>FSSAI Lic. No. {OUTLET.fssai}</p>}
+        <hr />
+        <p>Order {order.id}</p>
+        <p>{date} · {run.point} · {formatTime(run.time)}</p>
+        <p>{order.name} · {order.phone}</p>
+        <hr />
+        {order.items.map((i) => (
+          <p key={i.id} className="slip-row"><span>{i.qty} × {i.name}</span><span>{money(i.price * i.qty)}</span></p>
+        ))}
+        <hr />
+        <p className="slip-row"><span>Item total</span><span>{money(bill.subtotal)}</span></p>
+        <p className="slip-row"><span>CGST {GST_PERCENT / 2}%</span><span>{money(bill.cgst)}</span></p>
+        <p className="slip-row"><span>SGST {GST_PERCENT / 2}%</span><span>{money(bill.sgst)}</span></p>
+        {bill.roundOff !== 0 && <p className="slip-row"><span>Round off</span><span>{bill.roundOff.toFixed(2)}</span></p>}
+        <p className="slip-row slip-big"><span>Total</span><span>{money(order.amount)}</span></p>
+        <p>Paid online</p>
+        <hr />
+        <p>Thank you. No mayo, only our chutneys.</p>
+      </section>
+    </div>
+  );
+}
+
+// Staff screen: open /kitchen?key=... on the outlet tablet and keep it open.
+export default function KitchenPage() {
+  const key = new URLSearchParams(window.location.search).get('key') || '';
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [day, setDay] = useState('today');
+  const [soundOn, setSoundOn] = useState(false);
+  const [openId, setOpenId] = useState('');
+  const [printing, setPrinting] = useState(null);
+  const audio = useRef(null);
+
+  const load = useCallback(() => {
+    const date = day === 'tomorrow' && data?.today
+      ? new Date(new Date(`${data.today}T12:00:00Z`).getTime() + 86400000).toISOString().slice(0, 10)
+      : '';
+    api(`/api/kitchen?key=${encodeURIComponent(key)}${date ? `&date=${date}` : ''}`)
+      .then((d) => { setData(d); setError(''); })
+      .catch((e) => setError(e.message));
+  }, [key, day, data?.today]);
+
+  useEffect(() => {
+    load();
+    const t = setInterval(load, POLL_MS);
+    return () => clearInterval(t);
+  }, [load]);
+
+  const waiting = data ? data.runs.flatMap((r) => r.orders).filter((o) => o.kitchen_status === 'new').length : 0;
+
+  // Keep ringing while any paid order has not been accepted.
+  useEffect(() => {
+    if (!soundOn || waiting === 0 || !audio.current) return undefined;
+    ring(audio.current);
+    const t = setInterval(() => ring(audio.current), RING_MS);
+    return () => clearInterval(t);
+  }, [soundOn, waiting]);
+
+  // Tablets only allow sound after a tap, so staff switch it on once per shift.
+  function startSound() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) { setError('This browser cannot play the alert sound.'); return; }
+    audio.current = audio.current || new Ctx();
+    audio.current.resume();
+    ring(audio.current);
+    setSoundOn(true);
+  }
+
+  async function move(order, status) {
+    try {
+      await api(`/api/kitchen?key=${encodeURIComponent(key)}`, {
+        method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: order.id, status }),
+      });
+      load();
+    } catch (e) { setError(e.message); }
+  }
+
+  function print(order, run) {
+    setPrinting({ order, run });
+    setTimeout(() => { window.print(); setPrinting(null); }, 150);
+  }
+
+  if (!data && error) return <p role="alert" className="p-6 text-red-800">{error}</p>;
+  if (!data) return <p className="p-6 text-neutral-600">Loading orders…</p>;
+
+  return (
+    <>
+      <style>{`
+        .print-slip { display: none; }
+        @media print {
+          @page { size: 80mm auto; margin: 3mm; }
+          body { background: #fff; }
+          .screen { display: none !important; }
+          .print-slip { display: block; width: 72mm; font: 12px/1.35 'Courier New', monospace; color: #000; }
+          .slip p { margin: 0; }
+          .slip hr { border: 0; border-top: 1px dashed #000; margin: 4px 0; }
+          .slip-title { font-weight: 700; font-size: 14px; text-align: center; }
+          .slip-big { font-weight: 700; font-size: 15px; }
+          .slip-line { font-size: 15px; font-weight: 700; }
+          .slip-row { display: flex; justify-content: space-between; gap: 8px; }
+          .slip-break { break-before: page; page-break-before: always; }
+        }
+      `}</style>
+
+      {printing && <Slip order={printing.order} run={printing.run} date={data.date} />}
+
+      <div className="screen mx-auto max-w-3xl p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-xl font-bold">Campus runs · {data.date}</h1>
+          <div className="flex items-center gap-2">
+            <div className="flex overflow-hidden rounded-lg border border-neutral-300 text-sm font-medium">
+              {['today', 'tomorrow'].map((d) => (
+                <button key={d} onClick={() => setDay(d)} aria-pressed={day === d} className={`px-3 py-1.5 capitalize ${day === d ? 'bg-ink text-white' : 'bg-white'}`}>{d}</button>
+              ))}
+            </div>
+            <button onClick={load} className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm font-medium">Refresh</button>
+          </div>
+        </div>
+
+        {!soundOn ? (
+          <button onClick={startSound} className="mt-4 w-full rounded-xl bg-amber-400 px-4 py-4 text-lg font-bold text-ink">
+            Tap here to switch on the new-order bell
+          </button>
+        ) : (
+          <p className="mt-4 rounded-xl bg-green-50 px-4 py-2 text-sm text-green-900">Bell is on. Keep this screen open and the tablet volume up.</p>
+        )}
+        {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
+        {waiting > 0 && (
+          <p role="status" className="mt-3 rounded-xl bg-brand px-4 py-3 text-lg font-bold text-white">
+            {waiting} new {waiting === 1 ? 'order' : 'orders'} waiting. Open and accept to stop the bell.
+          </p>
+        )}
+
+        {data.runs.map((r) => (
+          <section key={r.id} className="mt-5 rounded-xl border border-neutral-200 bg-white p-4">
+            <div className="flex items-baseline justify-between">
+              <h2 className="text-lg font-bold">{formatTime(r.time)} · {r.point}</h2>
+              <p className="text-sm text-neutral-600">{r.orders.length} {r.orders.length === 1 ? 'order' : 'orders'} · {rupee(r.amount)}</p>
+            </div>
+            {r.orders.length === 0 ? (
+              <p className="mt-2 text-sm text-neutral-500">No paid orders yet.</p>
+            ) : (
+              <>
+                <h3 className="mt-3 text-sm font-semibold uppercase tracking-wide text-neutral-500">To cook for this run</h3>
+                <ul className="mt-1 grid grid-cols-1 gap-x-6 sm:grid-cols-2">
+                  {r.totals.map((t) => <li key={t.name} className="flex justify-between border-b border-neutral-100 py-1 text-sm"><span>{t.name}</span><span className="font-bold tabular-nums">{t.qty}</span></li>)}
+                </ul>
+                <h3 className="mt-4 text-sm font-semibold uppercase tracking-wide text-neutral-500">Orders</h3>
+                <ul className="mt-1 space-y-2">
+                  {r.orders.map((o) => {
+                    const isOpen = openId === o.id;
+                    const badge = { new: 'bg-brand text-white', accepted: 'bg-amber-100 text-amber-900', ready: 'bg-green-100 text-green-900' }[o.kitchen_status];
+                    const label = { new: 'NEW', accepted: 'Cooking', ready: 'Ready' }[o.kitchen_status];
+                    return (
+                      <li key={o.id} className={`rounded-lg border p-3 text-sm ${o.kitchen_status === 'new' ? 'border-brand bg-red-50' : 'border-neutral-200 bg-neutral-50'}`}>
+                        <button onClick={() => setOpenId(isOpen ? '' : o.id)} aria-expanded={isOpen} className="flex w-full items-center justify-between gap-3 text-left">
+                          <span className="font-semibold">{o.name} <span className="font-mono font-normal text-neutral-500">{o.id.slice(-6)}</span></span>
+                          <span className="flex items-center gap-2">
+                            <span className="tabular-nums">{rupee(o.amount)}</span>
+                            <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${badge}`}>{label}</span>
+                          </span>
+                        </button>
+                        {isOpen && (
+                          <div className="mt-3 border-t border-neutral-200 pt-3">
+                            <p><a className="underline" href={`tel:+91${o.phone}`}>{o.phone}</a>{o.hostel && ` · ${o.hostel}`}</p>
+                            <ul className="mt-2 space-y-0.5 text-base">
+                              {o.items.map((i) => <li key={i.id}><span className="font-bold tabular-nums">{i.qty} ×</span> {i.name}</li>)}
+                            </ul>
+                            <div className="mt-3 flex flex-wrap gap-2">
+                              {o.kitchen_status === 'new' && <button onClick={() => move(o, 'accepted')} className="rounded-lg bg-brand px-4 py-2.5 font-semibold text-white">Accept order</button>}
+                              {o.kitchen_status === 'accepted' && <button onClick={() => { move(o, 'ready'); print(o, r); }} className="rounded-lg bg-green-700 px-4 py-2.5 font-semibold text-white">Mark ready and print</button>}
+                              <button onClick={() => print(o, r)} className="rounded-lg border border-neutral-300 bg-white px-4 py-2.5 font-semibold">Print KOT and bill</button>
+                            </div>
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            )}
+          </section>
+        ))}
+      </div>
+    </>
+  );
+}

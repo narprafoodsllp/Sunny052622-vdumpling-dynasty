@@ -1,0 +1,76 @@
+import { MENU_ITEMS } from '../shared/menuData.js';
+import { DROPS, MIN_ORDER, MAX_QTY, EXCLUDED_CATEGORIES } from '../shared/config.js';
+import { nextRuns } from '../shared/slots.js';
+import { billFor } from '../shared/bill.js';
+import { getOrder, setStatus } from './_store.js';
+import { cashfreeOrderStatus, demoMode } from './_cashfree.js';
+
+const MENU = new Map(MENU_ITEMS.filter((m) => !EXCLUDED_CATEGORIES.includes(m.category)).map((m) => [m.id, m]));
+
+export class BadRequest extends Error {}
+
+// Rebuilds the order from item ids and quantities using server-side prices,
+// so a tampered browser cannot change what is charged.
+export function priceOrder(body, now = new Date()) {
+  const name = String(body?.name || '').trim().slice(0, 60);
+  const phone = String(body?.phone || '').replace(/\D/g, '').slice(-10);
+  const hostel = String(body?.hostel || '').trim().slice(0, 80);
+  if (name.length < 2) throw new BadRequest('Please enter your name.');
+  if (!/^[6-9]\d{9}$/.test(phone)) throw new BadRequest('Please enter a 10-digit mobile number.');
+
+  const run = nextRuns(now).find((r) => r.id === body?.dropId);
+  if (!run || !DROPS.some((d) => d.id === body?.dropId)) throw new BadRequest('Please choose a campus.');
+  // The customer saw a date when they started; if the cut-off passed meanwhile, say so.
+  if (body.serviceDate && body.serviceDate !== run.serviceDate) {
+    throw new BadRequest('Orders for that run have just closed. Please check the new delivery date and try again.');
+  }
+
+  if (!Array.isArray(body?.items) || body.items.length === 0) throw new BadRequest('Your cart is empty.');
+  const merged = new Map();
+  for (const it of body.items) {
+    const item = MENU.get(Number(it?.id));
+    const qty = Math.floor(Number(it?.qty));
+    if (!item || !(qty >= 1)) throw new BadRequest('One of the items is no longer available.');
+    merged.set(item.id, Math.min(MAX_QTY, (merged.get(item.id) || 0) + qty));
+  }
+  const items = [...merged].map(([id, qty]) => {
+    const m = MENU.get(id);
+    return { id, name: m.name, price: m.price, qty, isVeg: m.isVeg };
+  });
+  const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
+  if (subtotal < MIN_ORDER) throw new BadRequest(`Minimum order is ₹${MIN_ORDER} before GST.`);
+  return { name, phone, hostel, drop_id: run.id, service_date: run.serviceDate, items, subtotal, amount: billFor(subtotal).total };
+}
+
+export function newOrderId(serviceDate, dropId) {
+  const rand = Math.random().toString(36).slice(2, 8).toUpperCase();
+  return `VDD-${serviceDate.replaceAll('-', '')}-${dropId}-${rand}`;
+}
+
+// Brings our record in line with Cashfree and returns the fresh order.
+export async function syncOrder(id) {
+  const order = await getOrder(id);
+  if (!order || order.status !== 'pending' || demoMode) return order;
+  const cf = await cashfreeOrderStatus(id);
+  if (cf.status === 'PAID' && cf.amount === Number(order.amount)) await setStatus(id, 'paid');
+  else if (cf.status === 'EXPIRED' || cf.status === 'TERMINATED') await setStatus(id, 'failed');
+  return getOrder(id);
+}
+
+export function publicOrder(o) {
+  const drop = DROPS.find((d) => d.id === o.drop_id);
+  return { id: o.id, status: o.status, subtotal: o.subtotal, amount: o.amount, items: o.items, name: o.name, hostel: o.hostel,
+           serviceDate: o.service_date, drop: drop && { name: drop.name, point: drop.point, time: drop.time } };
+}
+
+export function baseUrl(req) {
+  if (process.env.PUBLIC_BASE_URL) return process.env.PUBLIC_BASE_URL.replace(/\/$/, '');
+  const proto = req.headers['x-forwarded-proto'] || 'https';
+  return `${proto}://${req.headers['x-forwarded-host'] || req.headers.host}`;
+}
+
+export function fail(res, err) {
+  if (err instanceof BadRequest) return res.status(400).json({ error: err.message });
+  console.error(err);
+  return res.status(500).json({ error: 'Something went wrong on our side. Please try again.' });
+}
