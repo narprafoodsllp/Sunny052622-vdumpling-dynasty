@@ -58,7 +58,8 @@ export default function StatusPage() {
             ))}
           </ul>
           <div className="mt-2 flex justify-between border-t border-neutral-200 pt-3 text-sm"><span>Item total</span><span className="tabular-nums">{rupee(order.subtotal)}</span></div>
-          <div className="mt-1 flex justify-between text-sm"><span>GST {GST_PERCENT}% and round off</span><span className="tabular-nums">{money(order.amount - order.subtotal)}</span></div>
+          {order.discount > 0 && <div className="mt-1 flex justify-between text-sm font-semibold text-green-800"><span>Code {order.couponCode}</span><span className="tabular-nums">−{rupee(order.discount)}</span></div>}
+          <div className="mt-1 flex justify-between text-sm"><span>GST {GST_PERCENT}% and round off</span><span className="tabular-nums">{money(order.amount - order.subtotal + (order.discount || 0))}</span></div>
           <div className="mt-1 flex justify-between font-bold"><span>Paid</span><span className="tabular-nums">{rupee(order.amount)}</span></div>
           <div className="mt-5 rounded-xl border-2 border-brand bg-red-50 p-3"><TermsList className="text-sm" /></div>
         </>

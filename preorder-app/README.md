@@ -23,6 +23,7 @@ University to pre-order, pay online through Cashfree, and collect at the campus 
 | `/` | Customer | Choose campus, choose food, pay |
 | `/status?order_id=…` | Customer | Confirmation after payment |
 | `/kitchen?key=…` | Staff | Paid orders for today, bell, accept, ready, print, stop/start ordering |
+| `/admin?key=…` | Owner | Coupon codes (uses `ADMIN_KEY`) |
 | `/rider?key=…` | Rider | Mark each order handed over or left at the gate |
 
 ## Run locally
@@ -49,6 +50,10 @@ npm test          # cut-off logic tests
   (full refund if we cannot deliver), be at the gate, uncollected orders are left at the gate.
 - Staff can stop and restart ordering from the kitchen screen.
 - Each run takes at most `MAX_ORDERS_PER_RUN` paid orders (`shared/config.js`).
+- Staff can mark single items sold out from the kitchen screen.
+- Coupon codes skip Mo:Mo by default, can be capped, expire, and work once per mobile number.
+  GST is charged after the discount.
+- Every paid order can also alert a Telegram group (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`).
 
 ## Not built yet
 

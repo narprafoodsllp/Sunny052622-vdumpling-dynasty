@@ -47,7 +47,10 @@ export default function OrderPage() {
   const [busy, setBusy] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [showTerms, setShowTerms] = useState(true);
-  const [shop, setShop] = useState({ paused: false, full: [] });
+  const [shop, setShop] = useState({ paused: false, full: [], soldOut: [] });
+  const [couponInput, setCouponInput] = useState('');
+  const [coupon, setCoupon] = useState(null); // { code, discount }
+  const [couponMsg, setCouponMsg] = useState('');
 
   // Staff can pause ordering and runs can fill up, so ask the server on arrival.
   useEffect(() => { api('/api/shop').then(setShop).catch(() => {}); }, []);
@@ -65,16 +68,44 @@ export default function OrderPage() {
     [cart]
   );
   const subtotal = lines.reduce((s, l) => s + l.price * l.qty, 0);
-  const bill = billFor(subtotal);
+  const bill = billFor(subtotal, coupon?.discount || 0);
   const count = lines.reduce((s, l) => s + l.qty, 0);
   const shortBy = Math.max(0, MIN_ORDER - subtotal);
   const visible = MENU_ITEMS.filter((m) => m.category === category && (!vegOnly || m.isVeg === true));
 
-  const setQty = (id, qty) => setCart((c) => {
-    const next = { ...c };
-    if (qty > 0) next[id] = qty; else delete next[id];
-    return next;
-  });
+  const setQty = (id, qty) => {
+    // The discount depends on what is in the cart, so a change means applying the code again.
+    if (coupon) { setCoupon(null); setCouponMsg('Your order changed. Apply the code again.'); }
+    setCart((c) => {
+      const next = { ...c };
+      if (qty > 0) next[id] = qty; else delete next[id];
+      return next;
+    });
+  };
+
+  // If staff mark something sold out while it is in the cart, take it out.
+  useEffect(() => {
+    const gone = Object.keys(cart).filter((id) => shop.soldOut.includes(Number(id)));
+    if (gone.length === 0) return;
+    setCoupon(null);
+    setCart((c) => Object.fromEntries(Object.entries(c).filter(([id]) => !shop.soldOut.includes(Number(id)))));
+    setError('An item in your order has just sold out, so we removed it.');
+  }, [shop.soldOut, cart]);
+
+  async function applyCoupon() {
+    setCouponMsg('');
+    try {
+      const c = await api('/api/coupon', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ code: couponInput, phone: form.phone, items: lines.map((l) => ({ id: l.id, qty: l.qty })) }),
+      });
+      setCoupon(c);
+      setCouponMsg(`Code ${c.code} applied: ${rupee(c.discount)} off.`);
+    } catch (err) {
+      setCoupon(null);
+      setCouponMsg(err.message);
+    }
+  }
 
   async function pay(e) {
     e.preventDefault();
@@ -85,7 +116,7 @@ export default function OrderPage() {
       const data = await api('/api/orders', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ ...form, dropId, serviceDate: run.serviceDate, agreed, items: lines.map((l) => ({ id: l.id, qty: l.qty })) }),
+        body: JSON.stringify({ ...form, dropId, serviceDate: run.serviceDate, agreed, coupon: coupon?.code || '', items: lines.map((l) => ({ id: l.id, qty: l.qty })) }),
       });
       if (data.demo) { window.location.href = `/status?order_id=${data.orderId}`; return; }
       if (typeof window.Cashfree !== 'function') throw new Error('The payment page could not load. Check your connection and try again.');
@@ -167,7 +198,9 @@ export default function OrderPage() {
                 <p className="text-sm font-semibold">{rupee(m.price)}</p>
                 {m.description && <p className="mt-0.5 line-clamp-2 text-sm text-neutral-500">{m.description}</p>}
               </div>
-              <Stepper qty={cart[m.id] || 0} onChange={(q) => setQty(m.id, q)} name={m.name} />
+              {shop.soldOut.includes(m.id)
+                ? <span className="flex h-9 w-20 items-center justify-center rounded-lg bg-neutral-100 text-xs font-semibold text-neutral-500">Sold out</span>
+                : <Stepper qty={cart[m.id] || 0} onChange={(q) => setQty(m.id, q)} name={m.name} />}
             </li>
           ))}
           {visible.length === 0 && <li className="py-6 text-center text-sm text-neutral-500">No vegetarian items in this section.</li>}
@@ -216,12 +249,23 @@ export default function OrderPage() {
             </ul>
             <dl className="mt-2 space-y-1 border-t border-neutral-200 pt-3 text-sm">
               <div className="flex justify-between"><dt>Item total</dt><dd className="tabular-nums">{rupee(bill.subtotal)}</dd></div>
+              {bill.discount > 0 && <div className="flex justify-between font-semibold text-green-800"><dt>Code {coupon.code}</dt><dd className="tabular-nums">−{rupee(bill.discount)}</dd></div>}
               <div className="flex justify-between"><dt>CGST {GST_PERCENT / 2}%</dt><dd className="tabular-nums">{money(bill.cgst)}</dd></div>
               <div className="flex justify-between"><dt>SGST {GST_PERCENT / 2}%</dt><dd className="tabular-nums">{money(bill.sgst)}</dd></div>
               {bill.roundOff !== 0 && <div className="flex justify-between"><dt>Round off</dt><dd className="tabular-nums">{bill.roundOff > 0 ? '+' : '−'}{money(Math.abs(bill.roundOff))}</dd></div>}
               <div className="flex justify-between"><dt>Delivery to the gate</dt><dd>Free</dd></div>
               <div className="flex justify-between pt-1 text-base font-bold"><dt>To pay</dt><dd className="tabular-nums">{rupee(bill.total)}</dd></div>
             </dl>
+
+            <div className="mt-3">
+              <label htmlFor="coupon" className="block text-sm font-medium">Have a code? <span className="font-normal text-neutral-500">(optional)</span></label>
+              <div className="mt-1 flex gap-2">
+                <input id="coupon" value={couponInput} onChange={(e) => setCouponInput(e.target.value.toUpperCase())} maxLength={20} autoCapitalize="characters" autoComplete="off"
+                  className="min-w-0 flex-1 rounded-lg border border-neutral-300 px-3 py-2.5 text-base uppercase" />
+                <button type="button" onClick={applyCoupon} disabled={!couponInput.trim()} className="rounded-lg border border-brand px-4 font-semibold text-brand disabled:border-neutral-300 disabled:text-neutral-400">Apply</button>
+              </div>
+              {couponMsg && <p role="status" className={`mt-1 text-sm ${coupon ? 'font-semibold text-green-800' : 'text-red-800'}`}>{couponMsg}</p>}
+            </div>
 
             <div className="mt-4 space-y-3">
               <label className="block text-sm font-medium">Your name
