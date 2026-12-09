@@ -4,6 +4,15 @@ import { formatTime } from '../shared/slots.js';
 import { rupee, money, api } from './lib.js';
 import { TermsList } from './Terms.jsx';
 
+const STEPS = [
+  { key: 'new', label: 'Order received' },
+  { key: 'accepted', label: 'Accepted by the kitchen' },
+  { key: 'ready', label: 'Ready, leaving for your gate' },
+  { key: 'delivered', label: 'Delivered' },
+];
+const DONE = ['delivered', 'left_with_guard'];
+const stepIndex = (s) => (s === 'left_with_guard' ? 3 : Math.max(0, STEPS.findIndex((x) => x.key === s)));
+
 const PROGRESS = {
   new: 'Order received. The kitchen will start on it for your run.',
   accepted: 'The kitchen is preparing your order.',
@@ -31,6 +40,21 @@ export default function StatusPage() {
     return () => { stop = true; };
   }, [id, tries]);
 
+  // Once paid, keep the page up to date until the order is handed over.
+  const live = order?.status === 'paid' && !DONE.includes(order.kitchenStatus);
+  useEffect(() => {
+    if (!live) return undefined;
+    const check = () => { if (!document.hidden) api(`/api/order?id=${encodeURIComponent(id)}`).then(setOrder).catch(() => {}); };
+    const t = setInterval(check, 20000);
+    document.addEventListener('visibilitychange', check);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', check); };
+  }, [live, id]);
+
+  // Remember today's order so the menu page can link back here.
+  useEffect(() => {
+    if (order?.status === 'paid') { try { localStorage.setItem('vdd-last-order', JSON.stringify({ id: order.id, date: order.serviceDate })); } catch { /* ignore */ } }
+  }, [order?.status, order?.id, order?.serviceDate]);
+
   const date = order && new Date(`${order.serviceDate}T12:00:00+05:30`).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' });
   const help = `https://wa.me/${OUTLET.whatsapp}?text=${encodeURIComponent(`Hi, I need help with pre-order ${id}`)}`;
 
@@ -47,7 +71,21 @@ export default function StatusPage() {
             <p className="text-sm text-neutral-500">Collect at</p>
             <p className="text-lg font-semibold">{order.drop.point}</p>
             <p className="text-lg">{date}, {formatTime(order.drop.time)}</p>
+            <ol className="mt-4 space-y-2" aria-label="Order progress">
+              {STEPS.map((st, i) => {
+                const at = stepIndex(order.kitchenStatus);
+                const state = i < at || (i === at && DONE.includes(order.kitchenStatus)) ? 'done' : i === at ? 'now' : 'todo';
+                const label = i === 3 && order.kitchenStatus === 'left_with_guard' ? 'Left at the gate' : st.label;
+                return (
+                  <li key={st.key} aria-current={state === 'now' ? 'step' : undefined} className={`flex items-center gap-3 text-sm ${state === 'todo' ? 'text-neutral-400' : 'font-semibold text-ink'}`}>
+                    <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${state === 'done' ? 'bg-green-700 text-white' : state === 'now' ? 'bg-brand text-white' : 'border border-neutral-300 text-neutral-400'}`}>{state === 'done' ? '✓' : i + 1}</span>
+                    {label}{state === 'done' && <span className="sr-only"> (done)</span>}
+                  </li>
+                );
+              })}
+            </ol>
             <p role="status" className="mt-3 rounded-lg bg-neutral-100 px-3 py-2 text-sm font-semibold">{PROGRESS[order.kitchenStatus] || PROGRESS.new}</p>
+            {live && <p className="mt-2 text-xs text-neutral-500">This page updates by itself. Keep it open to follow your order.</p>}
             {!['delivered', 'left_with_guard'].includes(order.kitchenStatus) && (
               <p className="mt-3 text-sm text-neutral-600">Our rider will call you when he reaches the gate. Show this order number: <span className="font-mono font-semibold text-ink">{order.id.slice(-6)}</span></p>
             )}

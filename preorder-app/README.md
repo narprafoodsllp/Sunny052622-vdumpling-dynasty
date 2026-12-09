@@ -54,7 +54,12 @@ npm test          # cut-off logic tests
 - Staff can mark single items sold out from the kitchen screen.
 - Coupon codes skip Mo:Mo by default, can be capped, expire, and work once per mobile number.
   GST is charged after the discount.
-- Every paid order can also alert a Telegram group (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`).
+- The customer's status page updates by itself: order received, accepted, ready, delivered.
+- WhatsApp (Meta Cloud API): the customer gets one message when the kitchen accepts; managers in
+  `WHATSAPP_MANAGER_NUMBERS` get one for every paid order. Needs `WHATSAPP_TOKEN`,
+  `WHATSAPP_PHONE_NUMBER_ID` and two approved utility templates:
+  - `vdd_order_accepted` with 5 values: first name, order number, gate, time, status link.
+  - `vdd_new_order` with 7 values: order number, campus, time, customer, mobile, items, amount.
 
 ## Not built yet
 

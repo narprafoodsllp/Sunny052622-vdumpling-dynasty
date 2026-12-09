@@ -2,7 +2,8 @@ import { timingSafeEqual } from 'node:crypto';
 import { DROPS } from '../shared/config.js';
 import { todayIST } from '../shared/slots.js';
 import { paidOrdersFor, setKitchenStatus, KITCHEN_STEPS, getSetting, setSetting } from './_store.js';
-import { fail } from './_lib.js';
+import { fail, baseUrl } from './_lib.js';
+import { notifyAccepted } from './_notify.js';
 
 function keyOk(given) {
   const want = process.env.KITCHEN_KEY || '';
@@ -31,8 +32,11 @@ export default async function handler(req, res) {
       }
       const { id, status } = req.body || {};
       if (typeof id !== 'string' || !KITCHEN_STEPS.includes(status)) return res.status(400).json({ error: 'Bad request.' });
-      const ok = await setKitchenStatus(id, status);
-      return ok ? res.status(200).json({ ok: true }) : res.status(404).json({ error: 'Unknown order.' });
+      const done = await setKitchenStatus(id, status);
+      if (!done) return res.status(404).json({ error: 'Unknown order.' });
+      // Tell the customer once, the first time the kitchen accepts.
+      if (status === 'accepted' && done.before === 'new') await notifyAccepted(done.order, baseUrl(req));
+      return res.status(200).json({ ok: true });
     }
 
     const date = /^\d{4}-\d{2}-\d{2}$/.test(req.query?.date || '') ? req.query.date : todayIST();

@@ -54,15 +54,18 @@ export const KITCHEN_STEPS = ['accepted', 'ready', 'delivered', 'left_with_guard
 
 export async function setKitchenStatus(id, step) {
   if (!KITCHEN_STEPS.includes(step)) return false;
-  if (!sql) { const o = mem.get(id); if (!o || o.status !== 'paid') return false; o.kitchen_status = step; return true; }
+  if (!sql) { const o = mem.get(id); if (!o || o.status !== 'paid') return false; const before = o.kitchen_status; o.kitchen_status = step; return { order: o, before }; }
   const done = step === 'delivered' || step === 'left_with_guard';
+  // "prev" reads the row as it was before this update (same snapshot).
   const rows = await sql`
+    with prev as (select kitchen_status from orders where id = ${id})
     update orders set kitchen_status = ${step},
       accepted_at  = coalesce(accepted_at, now()),
       ready_at     = case when ${step} = 'accepted' then ready_at else coalesce(ready_at, now()) end,
       delivered_at = case when ${done} then now() else delivered_at end
-    where id = ${id} and status = 'paid' returning id`;
-  return rows.length > 0;
+    where id = ${id} and status = 'paid'
+    returning *, (select kitchen_status from prev) as before`;
+  return rows.length ? { order: rows[0], before: rows[0].before } : false;
 }
 
 // How many paid orders each run already has on a given day.
