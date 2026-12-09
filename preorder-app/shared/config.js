@@ -7,8 +7,8 @@ export const OUTLET = {
   legalName: 'Naraprabha Foods LLP',
   address: 'Near Union Bank, Kolkata Sweet Lane, Bali Sahi Chhak, Jatni 752050',
   // Shown on the app footer and printed bills once filled in.
-  fssai: '',
-  gstin: '',
+  fssai: '22026015001987',
+  gstin: '21AAXFN0327N1ZZ',
 };
 
 // One delivery run per campus each evening (India time, 24-hour HH:MM).
