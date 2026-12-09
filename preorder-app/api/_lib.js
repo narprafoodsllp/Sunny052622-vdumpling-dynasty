@@ -1,6 +1,6 @@
 import { MENU_ITEMS } from '../shared/menuData.js';
 import { DROPS, MIN_ORDER, MAX_QTY, MAX_ORDERS_PER_RUN, EXCLUDED_CATEGORIES } from '../shared/config.js';
-import { nextRuns, todayIST } from '../shared/slots.js';
+import { todayRuns, closedMessage, todayIST } from '../shared/slots.js';
 import { applyCoupon, normaliseCode } from '../shared/coupon.js';
 import { billFor } from '../shared/bill.js';
 import { getOrder, setStatus, paidCounts, getSetting, couponUsedBy } from './_store.js';
@@ -20,12 +20,10 @@ export function priceOrder(body, now = new Date()) {
   if (name.length < 2) throw new BadRequest('Please enter your name.');
   if (!/^[6-9]\d{9}$/.test(phone)) throw new BadRequest('Please enter a 10-digit mobile number.');
 
-  const run = nextRuns(now).find((r) => r.id === body?.dropId);
+  const run = todayRuns(now).find((r) => r.id === body?.dropId);
   if (!run || !DROPS.some((d) => d.id === body?.dropId)) throw new BadRequest('Please choose a campus.');
-  // The customer saw a date when they started; if the cut-off passed meanwhile, say so.
-  if (body.serviceDate && body.serviceDate !== run.serviceDate) {
-    throw new BadRequest('Orders for that run have just closed. Please check the new delivery date and try again.');
-  }
+  // Same-evening orders only: refuse before ordering opens and after the cut-off.
+  if (!run.open) throw new BadRequest(closedMessage(run));
 
   if (!Array.isArray(body?.items) || body.items.length === 0) throw new BadRequest('Your cart is empty.');
   const merged = new Map();
@@ -61,10 +59,8 @@ export async function couponFor(rawCode, items, phone, now = new Date()) {
 // Whether ordering is switched off by staff, and which of the next runs are full.
 export async function shopState(now = new Date()) {
   const paused = await getSetting('paused', false);
-  const runs = nextRuns(now);
-  const byDate = {};
-  for (const date of new Set(runs.map((r) => r.serviceDate))) byDate[date] = await paidCounts(date);
-  const full = runs.filter((r) => (byDate[r.serviceDate][r.id] || 0) >= MAX_ORDERS_PER_RUN).map((r) => r.id);
+  const counts = await paidCounts(todayIST(now));
+  const full = todayRuns(now).filter((r) => (counts[r.id] || 0) >= MAX_ORDERS_PER_RUN).map((r) => r.id);
   return { paused: paused === true, full, soldOut: await getSetting('soldOut', []) };
 }
 

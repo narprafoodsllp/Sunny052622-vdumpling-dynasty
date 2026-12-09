@@ -7,7 +7,8 @@ University to pre-order, pay online through Cashfree, and collect at the campus 
 
 - One delivery run per campus each evening; the time shown is when the rider reaches the gate. Times, cut-off, minimum order and drop points
   are in `shared/config.js`.
-- Before a run's cut-off, orders are for today. After it, orders are taken for tomorrow.
+- Ordering is open from `ORDER_OPENS` (12:00 PM) until each run's cut-off, for the same evening only.
+  Outside that window the app says when ordering is next possible and the server refuses orders.
 - Prices come from the website's menu (`../src/data/menuData.js`), copied in at build time
   by `scripts/sync-menu.mjs`, so the site and this app never disagree.
 - The server re-prices every order from item ids. The browser cannot change the amount.
