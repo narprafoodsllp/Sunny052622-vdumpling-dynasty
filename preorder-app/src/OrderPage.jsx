@@ -4,6 +4,7 @@ import { OUTLET, MIN_ORDER, MAX_QTY, EXCLUDED_CATEGORIES, CUTOFF_MINUTES, GST_PE
 import { billFor } from '../shared/bill.js';
 import { nextRuns, formatTime } from '../shared/slots.js';
 import { rupee, money, dayLabel, api, saved } from './lib.js';
+import { TermsList, TermsPopup } from './Terms.jsx';
 
 const CATEGORIES = MENU_CATEGORIES.filter((c) => !EXCLUDED_CATEGORIES.includes(c) && MENU_ITEMS.some((m) => m.category === c));
 
@@ -44,6 +45,12 @@ export default function OrderPage() {
   const [checkout, setCheckout] = useState(false);
   const [form, setForm] = useState(() => ({ name: saved.get().name || '', phone: saved.get().phone || '', hostel: saved.get().hostel || '' }));
   const [busy, setBusy] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+  const [showTerms, setShowTerms] = useState(true);
+  const [shop, setShop] = useState({ paused: false, full: [] });
+
+  // Staff can pause ordering and runs can fill up, so ask the server on arrival.
+  useEffect(() => { api('/api/shop').then(setShop).catch(() => {}); }, []);
   const [error, setError] = useState('');
 
   // Cut-offs pass while the page is open, so refresh the run dates each minute.
@@ -52,7 +59,7 @@ export default function OrderPage() {
     return () => clearInterval(t);
   }, []);
 
-  const run = runs.find((r) => r.id === dropId);
+  const run = runs.find((r) => r.id === dropId && !shop.full.includes(r.id));
   const lines = useMemo(
     () => Object.entries(cart).map(([id, qty]) => ({ ...MENU_ITEMS.find((m) => m.id === Number(id)), qty })),
     [cart]
@@ -78,7 +85,7 @@ export default function OrderPage() {
       const data = await api('/api/orders', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ ...form, dropId, serviceDate: run.serviceDate, items: lines.map((l) => ({ id: l.id, qty: l.qty })) }),
+        body: JSON.stringify({ ...form, dropId, serviceDate: run.serviceDate, agreed, items: lines.map((l) => ({ id: l.id, qty: l.qty })) }),
       });
       if (data.demo) { window.location.href = `/status?order_id=${data.orderId}`; return; }
       if (typeof window.Cashfree !== 'function') throw new Error('The payment page could not load. Check your connection and try again.');
@@ -86,6 +93,7 @@ export default function OrderPage() {
     } catch (err) {
       setError(err.message);
       setRuns(nextRuns());
+      api('/api/shop').then(setShop).catch(() => {});
       setBusy(false);
     }
   }
@@ -105,19 +113,27 @@ export default function OrderPage() {
         </p>
       </header>
 
+      {showTerms && <TermsPopup onClose={() => setShowTerms(false)} />}
+
+      {shop.paused && (
+        <p role="status" className="bg-amber-100 px-4 py-3 text-center font-semibold text-amber-950">
+          We are not taking pre-orders right now. Please check again later.
+        </p>
+      )}
+
       <section aria-labelledby="where" className="px-4 pt-5">
         <h2 id="where" className="text-sm font-semibold uppercase tracking-wide text-neutral-500">1. Where should we bring it?</h2>
         <div className="mt-3 space-y-2">
-          {runs.map((r) => (
-            <label key={r.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 ${dropId === r.id ? 'border-brand bg-red-50' : 'border-neutral-200'}`}>
-              <input type="radio" name="drop" value={r.id} checked={dropId === r.id} onChange={() => setDropId(r.id)} className="h-4 w-4 accent-[#DC143C]" />
+          {runs.map((r) => { const isFull = shop.full.includes(r.id); return (
+            <label key={r.id} className={`flex items-center gap-3 rounded-xl border p-3 ${isFull ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'} ${dropId === r.id && !isFull ? 'border-brand bg-red-50' : 'border-neutral-200'}`}>
+              <input type="radio" name="drop" value={r.id} disabled={isFull} checked={dropId === r.id && !isFull} onChange={() => setDropId(r.id)} className="h-4 w-4 accent-[#DC143C]" />
               <span className="flex-1">
-                <span className="block font-semibold">{r.name}</span>
+                <span className="block font-semibold">{r.name}{isFull && ' · This run is full'}</span>
                 <span className="block text-sm text-neutral-600">{r.point} · {dayLabel(r.serviceDate, r.isToday)} at {formatTime(r.time)}</span>
               </span>
               <span className="text-right text-xs text-neutral-500">Order by<br /><span className="font-semibold text-neutral-800">{formatTime(r.cutoff)}</span></span>
             </label>
-          ))}
+          ); })}
         </div>
         {run && !run.isToday && (
           <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
@@ -160,6 +176,7 @@ export default function OrderPage() {
 
       <footer className="px-4 pb-4 pt-8 text-center text-xs text-neutral-500">
         <p>{OUTLET.name} · Orders close {CUTOFF_MINUTES} minutes before each run.</p>
+        <p className="mt-1">We use your name and mobile number only to deliver this order.</p>
         <p className="mt-1">{OUTLET.legalName}{OUTLET.fssai && ` · FSSAI Lic. No. ${OUTLET.fssai}`}{OUTLET.gstin && ` · GSTIN ${OUTLET.gstin}`}</p>
         <p className="mt-1">
           Need help? <a className="underline" href={`https://wa.me/${OUTLET.whatsapp}`}>WhatsApp us</a> or call <a className="underline" href={`tel:${OUTLET.phone}`}>{OUTLET.phone.replace('+91', '+91 ')}</a>.
@@ -169,10 +186,10 @@ export default function OrderPage() {
       {count > 0 && !checkout && (
         <div className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-lg border-t border-neutral-200 bg-white p-3">
           {shortBy > 0 && <p className="mb-2 text-center text-sm text-neutral-600">Add {rupee(shortBy)} more to reach the {rupee(MIN_ORDER)} minimum.</p>}
-          <button disabled={!run || shortBy > 0} onClick={() => { setError(''); setCheckout(true); }}
+          <button disabled={!run || shortBy > 0 || shop.paused} onClick={() => { setError(''); setCheckout(true); }}
             className="flex w-full items-center justify-between rounded-xl bg-brand px-4 py-3 font-semibold text-white disabled:bg-neutral-300">
             <span>{count} {count === 1 ? 'item' : 'items'} · {rupee(subtotal)} <span className="font-normal">+ GST</span></span>
-            <span>{!run ? 'Choose a campus first' : 'Review order'}</span>
+            <span>{shop.paused ? 'Orders paused' : !run ? 'Choose a campus first' : 'Review order'}</span>
           </button>
         </div>
       )}
@@ -223,10 +240,18 @@ export default function OrderPage() {
               </label>
             </div>
 
+            <div className="mt-4 rounded-xl border-2 border-brand bg-red-50 p-3">
+              <TermsList className="text-sm" />
+              <label className="mt-3 flex items-start gap-3 text-sm font-semibold">
+                <input type="checkbox" required checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#DC143C]" />
+                I have read this and agree. I will collect my order at {run.point} at {formatTime(run.time)}.
+              </label>
+            </div>
+
             {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
             {shortBy > 0 && <p className="mt-3 text-sm text-neutral-600">Add {rupee(shortBy)} more to reach the {rupee(MIN_ORDER)} minimum.</p>}
 
-            <button type="submit" disabled={busy || shortBy > 0 || count === 0} className="mt-4 w-full rounded-xl bg-brand px-4 py-3.5 font-semibold text-white disabled:bg-neutral-300">
+            <button type="submit" disabled={busy || shortBy > 0 || count === 0 || !agreed} className="mt-4 w-full rounded-xl bg-brand px-4 py-3.5 font-semibold text-white disabled:bg-neutral-300">
               {busy ? 'Opening payment…' : `Pay ${rupee(bill.total)}`}
             </button>
             <p className="mt-2 text-center text-xs text-neutral-500">Secure payment by Cashfree. UPI, cards and net banking accepted.</p>

@@ -98,6 +98,13 @@ export default function KitchenPage() {
 
   const waiting = data ? data.runs.flatMap((r) => r.orders).filter((o) => o.kitchen_status === 'new').length : 0;
 
+  async function setPaused(paused) {
+    try {
+      await api(`/api/kitchen?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ paused }) });
+      load();
+    } catch (e) { setError(e.message); }
+  }
+
   // Keep ringing while any paid order has not been accepted.
   useEffect(() => {
     if (!soundOn || waiting === 0 || !audio.current) return undefined;
@@ -174,6 +181,13 @@ export default function KitchenPage() {
         ) : (
           <p className="mt-4 rounded-xl bg-green-50 px-4 py-2 text-sm text-green-900">Bell is on. Keep this screen open and the tablet volume up.</p>
         )}
+        <div className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-2 text-sm ${data.paused ? 'bg-amber-100 text-amber-950' : 'bg-neutral-100'}`}>
+          <span className="font-semibold">{data.paused ? 'New orders are STOPPED. Customers cannot order.' : 'Taking new orders.'}</span>
+          <button onClick={() => setPaused(!data.paused)} className="rounded-lg border border-neutral-400 bg-white px-3 py-1.5 font-semibold">
+            {data.paused ? 'Start taking orders again' : 'Stop taking orders'}
+          </button>
+        </div>
+        <p className="mt-2 text-sm text-neutral-600">Rider's phone: open <span className="font-mono">/rider?key=…</span> with the same key to mark orders delivered.</p>
         {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
         {waiting > 0 && (
           <p role="status" className="mt-3 rounded-xl bg-brand px-4 py-3 text-lg font-bold text-white">
@@ -199,8 +213,8 @@ export default function KitchenPage() {
                 <ul className="mt-1 space-y-2">
                   {r.orders.map((o) => {
                     const isOpen = openId === o.id;
-                    const badge = { new: 'bg-brand text-white', accepted: 'bg-amber-100 text-amber-900', ready: 'bg-green-100 text-green-900' }[o.kitchen_status];
-                    const label = { new: 'NEW', accepted: 'Cooking', ready: 'Ready' }[o.kitchen_status];
+                    const badge = { new: 'bg-brand text-white', accepted: 'bg-amber-100 text-amber-900', ready: 'bg-green-100 text-green-900', delivered: 'bg-neutral-200 text-neutral-700', left_with_guard: 'bg-purple-100 text-purple-900' }[o.kitchen_status];
+                    const label = { new: 'NEW', accepted: 'Cooking', ready: 'Ready', delivered: 'Delivered', left_with_guard: 'With guard' }[o.kitchen_status];
                     return (
                       <li key={o.id} className={`rounded-lg border p-3 text-sm ${o.kitchen_status === 'new' ? 'border-brand bg-red-50' : 'border-neutral-200 bg-neutral-50'}`}>
                         <button onClick={() => setOpenId(isOpen ? '' : o.id)} aria-expanded={isOpen} className="flex w-full items-center justify-between gap-3 text-left">
