@@ -1,6 +1,7 @@
 import { MENU_ITEMS } from '../shared/menuData.js';
 import { DROPS, MIN_ORDER, MAX_QTY, EXCLUDED_CATEGORIES } from '../shared/config.js';
 import { nextRuns } from '../shared/slots.js';
+import { billFor } from '../shared/bill.js';
 import { getOrder, setStatus } from './_store.js';
 import { cashfreeOrderStatus, demoMode } from './_cashfree.js';
 
@@ -36,9 +37,9 @@ export function priceOrder(body, now = new Date()) {
     const m = MENU.get(id);
     return { id, name: m.name, price: m.price, qty, isVeg: m.isVeg };
   });
-  const amount = items.reduce((s, i) => s + i.price * i.qty, 0);
-  if (amount < MIN_ORDER) throw new BadRequest(`Minimum order is ₹${MIN_ORDER}.`);
-  return { name, phone, hostel, drop_id: run.id, service_date: run.serviceDate, items, amount };
+  const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
+  if (subtotal < MIN_ORDER) throw new BadRequest(`Minimum order is ₹${MIN_ORDER} before GST.`);
+  return { name, phone, hostel, drop_id: run.id, service_date: run.serviceDate, items, subtotal, amount: billFor(subtotal).total };
 }
 
 export function newOrderId(serviceDate, dropId) {
@@ -58,7 +59,7 @@ export async function syncOrder(id) {
 
 export function publicOrder(o) {
   const drop = DROPS.find((d) => d.id === o.drop_id);
-  return { id: o.id, status: o.status, amount: o.amount, items: o.items, name: o.name, hostel: o.hostel,
+  return { id: o.id, status: o.status, subtotal: o.subtotal, amount: o.amount, items: o.items, name: o.name, hostel: o.hostel,
            serviceDate: o.service_date, drop: drop && { name: drop.name, point: drop.point, time: drop.time } };
 }
 

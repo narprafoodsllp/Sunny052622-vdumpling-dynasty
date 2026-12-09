@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MENU_ITEMS, MENU_CATEGORIES, CATEGORY_LABELS } from '../shared/menuData.js';
-import { OUTLET, MIN_ORDER, MAX_QTY, EXCLUDED_CATEGORIES, CUTOFF_MINUTES } from '../shared/config.js';
+import { OUTLET, MIN_ORDER, MAX_QTY, EXCLUDED_CATEGORIES, CUTOFF_MINUTES, GST_PERCENT } from '../shared/config.js';
+import { billFor } from '../shared/bill.js';
 import { nextRuns, formatTime } from '../shared/slots.js';
-import { rupee, dayLabel, api, saved } from './lib.js';
+import { rupee, money, dayLabel, api, saved } from './lib.js';
 
 const CATEGORIES = MENU_CATEGORIES.filter((c) => !EXCLUDED_CATEGORIES.includes(c) && MENU_ITEMS.some((m) => m.category === c));
 
@@ -56,9 +57,10 @@ export default function OrderPage() {
     () => Object.entries(cart).map(([id, qty]) => ({ ...MENU_ITEMS.find((m) => m.id === Number(id)), qty })),
     [cart]
   );
-  const total = lines.reduce((s, l) => s + l.price * l.qty, 0);
+  const subtotal = lines.reduce((s, l) => s + l.price * l.qty, 0);
+  const bill = billFor(subtotal);
   const count = lines.reduce((s, l) => s + l.qty, 0);
-  const shortBy = Math.max(0, MIN_ORDER - total);
+  const shortBy = Math.max(0, MIN_ORDER - subtotal);
   const visible = MENU_ITEMS.filter((m) => m.category === category && (!vegOnly || m.isVeg === true));
 
   const setQty = (id, qty) => setCart((c) => {
@@ -99,7 +101,7 @@ export default function OrderPage() {
           </div>
         </div>
         <p className="mt-4 text-sm text-white/95">
-          Order by the cut-off, pay online, and collect hot Mo:Mo at your campus gate. Free delivery on orders of {rupee(MIN_ORDER)} or more.
+          Order by the cut-off, pay online, and collect hot Mo:Mo at your campus gate. Free delivery on orders of {rupee(MIN_ORDER)} or more. Prices exclude {GST_PERCENT}% GST.
         </p>
       </header>
 
@@ -158,6 +160,7 @@ export default function OrderPage() {
 
       <footer className="px-4 pb-4 pt-8 text-center text-xs text-neutral-500">
         <p>{OUTLET.name} · Orders close {CUTOFF_MINUTES} minutes before each run.</p>
+        <p className="mt-1">{OUTLET.legalName}{OUTLET.fssai && ` · FSSAI Lic. No. ${OUTLET.fssai}`}{OUTLET.gstin && ` · GSTIN ${OUTLET.gstin}`}</p>
         <p className="mt-1">
           Need help? <a className="underline" href={`https://wa.me/${OUTLET.whatsapp}`}>WhatsApp us</a> or call <a className="underline" href={`tel:${OUTLET.phone}`}>{OUTLET.phone.replace('+91', '+91 ')}</a>.
         </p>
@@ -168,7 +171,7 @@ export default function OrderPage() {
           {shortBy > 0 && <p className="mb-2 text-center text-sm text-neutral-600">Add {rupee(shortBy)} more to reach the {rupee(MIN_ORDER)} minimum.</p>}
           <button disabled={!run || shortBy > 0} onClick={() => { setError(''); setCheckout(true); }}
             className="flex w-full items-center justify-between rounded-xl bg-brand px-4 py-3 font-semibold text-white disabled:bg-neutral-300">
-            <span>{count} {count === 1 ? 'item' : 'items'} · {rupee(total)}</span>
+            <span>{count} {count === 1 ? 'item' : 'items'} · {rupee(subtotal)} <span className="font-normal">+ GST</span></span>
             <span>{!run ? 'Choose a campus first' : 'Review order'}</span>
           </button>
         </div>
@@ -194,8 +197,14 @@ export default function OrderPage() {
                 </li>
               ))}
             </ul>
-            <div className="mt-2 flex justify-between border-t border-neutral-200 pt-3 text-sm"><span>Delivery to the gate</span><span>Free</span></div>
-            <div className="mt-1 flex justify-between text-base font-bold"><span>To pay</span><span>{rupee(total)}</span></div>
+            <dl className="mt-2 space-y-1 border-t border-neutral-200 pt-3 text-sm">
+              <div className="flex justify-between"><dt>Item total</dt><dd className="tabular-nums">{rupee(bill.subtotal)}</dd></div>
+              <div className="flex justify-between"><dt>CGST {GST_PERCENT / 2}%</dt><dd className="tabular-nums">{money(bill.cgst)}</dd></div>
+              <div className="flex justify-between"><dt>SGST {GST_PERCENT / 2}%</dt><dd className="tabular-nums">{money(bill.sgst)}</dd></div>
+              {bill.roundOff !== 0 && <div className="flex justify-between"><dt>Round off</dt><dd className="tabular-nums">{bill.roundOff > 0 ? '+' : '−'}{money(Math.abs(bill.roundOff))}</dd></div>}
+              <div className="flex justify-between"><dt>Delivery to the gate</dt><dd>Free</dd></div>
+              <div className="flex justify-between pt-1 text-base font-bold"><dt>To pay</dt><dd className="tabular-nums">{rupee(bill.total)}</dd></div>
+            </dl>
 
             <div className="mt-4 space-y-3">
               <label className="block text-sm font-medium">Your name
@@ -218,7 +227,7 @@ export default function OrderPage() {
             {shortBy > 0 && <p className="mt-3 text-sm text-neutral-600">Add {rupee(shortBy)} more to reach the {rupee(MIN_ORDER)} minimum.</p>}
 
             <button type="submit" disabled={busy || shortBy > 0 || count === 0} className="mt-4 w-full rounded-xl bg-brand px-4 py-3.5 font-semibold text-white disabled:bg-neutral-300">
-              {busy ? 'Opening payment…' : `Pay ${rupee(total)}`}
+              {busy ? 'Opening payment…' : `Pay ${rupee(bill.total)}`}
             </button>
             <p className="mt-2 text-center text-xs text-neutral-500">Secure payment by Cashfree. UPI, cards and net banking accepted.</p>
           </form>

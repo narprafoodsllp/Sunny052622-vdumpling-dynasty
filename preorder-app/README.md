@@ -12,7 +12,9 @@ University to pre-order, pay online through Cashfree, and collect at the campus 
   by `scripts/sync-menu.mjs`, so the site and this app never disagree.
 - The server re-prices every order from item ids. The browser cannot change the amount.
 - An order is marked paid only after the server asks Cashfree for its status.
-- Staff open `/kitchen?key=<KITCHEN_KEY>` to see what to cook and pack for each run.
+- Menu prices exclude GST. The bill adds 5% (CGST 2.5% + SGST 2.5%) and rounds to the nearest rupee.
+- Staff keep `/kitchen?key=<KITCHEN_KEY>` open on the tablet. A bell rings until each new paid
+  order is accepted; "Mark ready and print" prints a KOT and a customer bill sized for an 80 mm printer.
 
 ## Screens
 
@@ -35,7 +37,7 @@ npm test          # cut-off logic tests
 
 1. New Vercel project from this repository, **Root Directory** = `preorder-app`,
    framework preset Vite. Keep "Include files outside the root directory" switched on.
-2. Create a Neon database and run `db/schema.sql` on it.
+2. Neon database: project `vdd-preorder` (Singapore) already has `db/schema.sql` applied.
 3. Add the environment variables listed in `.env.example`.
 4. In the Cashfree dashboard, whitelist the app's domain for web checkout.
 5. Test a full payment with `CASHFREE_ENV=sandbox` before switching to `production`.
@@ -44,4 +46,3 @@ npm test          # cut-off logic tests
 
 - Refunds and cancellations (handled by hand from the Cashfree dashboard for now).
 - Sending orders into Petpooja automatically; staff key them in from the kitchen screen.
-- Group ordering on one shared link.

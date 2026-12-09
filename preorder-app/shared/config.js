@@ -4,6 +4,11 @@ export const OUTLET = {
   name: 'VDumpling Dynasty Jatni',
   phone: '+919040018192',
   whatsapp: '919040018192',
+  legalName: 'Naraprabha Foods LLP',
+  address: 'Near Union Bank, Kolkata Sweet Lane, Bali Sahi Chhak, Jatni 752050',
+  // Shown on the app footer and printed bills once filled in.
+  fssai: '',
+  gstin: '',
 };
 
 // One delivery run per campus each evening (India time, 24-hour HH:MM).
@@ -16,8 +21,11 @@ export const DROPS = [
 // Orders for a run close this many minutes before it leaves.
 export const CUTOFF_MINUTES = 30;
 
-// Smallest order we deliver, in rupees. Delivery itself is free.
-export const MIN_ORDER = 199;
+// Smallest order we deliver, in rupees, before GST. Delivery itself is free.
+export const MIN_ORDER = 250;
+
+// GST added on top of menu prices, split equally into CGST and SGST.
+export const GST_PERCENT = 5;
 
 // Most plates of one item in a single order.
 export const MAX_QTY = 20;

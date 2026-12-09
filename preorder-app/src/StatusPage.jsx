@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { OUTLET } from '../shared/config.js';
+import { OUTLET, GST_PERCENT } from '../shared/config.js';
 import { formatTime } from '../shared/slots.js';
-import { rupee, api } from './lib.js';
+import { rupee, money, api } from './lib.js';
 
 export default function StatusPage() {
   const id = new URLSearchParams(window.location.search).get('order_id') || '';
@@ -45,7 +45,9 @@ export default function StatusPage() {
               <li key={i.id} className="flex justify-between py-2 text-sm"><span>{i.qty} × {i.name}</span><span className="tabular-nums">{rupee(i.price * i.qty)}</span></li>
             ))}
           </ul>
-          <div className="mt-2 flex justify-between border-t border-neutral-200 pt-3 font-bold"><span>Paid</span><span>{rupee(order.amount)}</span></div>
+          <div className="mt-2 flex justify-between border-t border-neutral-200 pt-3 text-sm"><span>Item total</span><span className="tabular-nums">{rupee(order.subtotal)}</span></div>
+          <div className="mt-1 flex justify-between text-sm"><span>GST {GST_PERCENT}% and round off</span><span className="tabular-nums">{money(order.amount - order.subtotal)}</span></div>
+          <div className="mt-1 flex justify-between font-bold"><span>Paid</span><span className="tabular-nums">{rupee(order.amount)}</span></div>
         </>
       )}
 

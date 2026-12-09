@@ -1,4 +1,6 @@
 export const rupee = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
+// With paise, for tax lines.
+export const money = (n) => `₹${Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export function dayLabel(serviceDate, isToday) {
   if (isToday) return 'Today';
