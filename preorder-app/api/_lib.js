@@ -3,7 +3,7 @@ import { DROPS, MIN_ORDER, MAX_QTY, EXCLUDED_CATEGORIES } from '../shared/config
 import { nextRuns } from '../shared/slots.js';
 import { billFor } from '../shared/bill.js';
 import { getOrder, setStatus } from './_store.js';
-import { cashfreeOrderStatus, demoMode } from './_cashfree.js';
+import { cashfreeOrderStatus, cashfreePayments, demoMode } from './_cashfree.js';
 
 const MENU = new Map(MENU_ITEMS.filter((m) => !EXCLUDED_CATEGORIES.includes(m.category)).map((m) => [m.id, m]));
 
@@ -48,12 +48,24 @@ export function newOrderId(serviceDate, dropId) {
 }
 
 // Brings our record in line with Cashfree and returns the fresh order.
+// A failed order is checked again too, because Cashfree lets the customer
+// retry on the same checkout until it expires.
 export async function syncOrder(id) {
   const order = await getOrder(id);
-  if (!order || order.status !== 'pending' || demoMode) return order;
+  if (!order || order.status === 'paid' || demoMode) return order;
   const cf = await cashfreeOrderStatus(id);
-  if (cf.status === 'PAID' && cf.amount === Number(order.amount)) await setStatus(id, 'paid');
-  else if (cf.status === 'EXPIRED' || cf.status === 'TERMINATED') await setStatus(id, 'failed');
+  if (cf.status === 'PAID' && cf.amount === Number(order.amount)) {
+    await setStatus(id, 'paid');
+  } else if (order.status === 'pending') {
+    if (cf.status === 'EXPIRED' || cf.status === 'TERMINATED') {
+      await setStatus(id, 'failed');
+    } else {
+      // Still open at Cashfree: it failed only if every attempt so far has ended without success.
+      const attempts = await cashfreePayments(id);
+      const stillRunning = attempts.some((s) => s === 'PENDING' || s === 'NOT_ATTEMPTED' || s === 'SUCCESS');
+      if (attempts.length > 0 && !stillRunning) await setStatus(id, 'failed');
+    }
+  }
   return getOrder(id);
 }
 
