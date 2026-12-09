@@ -1,8 +1,10 @@
 import { MENU_ITEMS } from '../shared/menuData.js';
 import { DROPS, MIN_ORDER, MAX_QTY, MAX_ORDERS_PER_RUN, EXCLUDED_CATEGORIES } from '../shared/config.js';
-import { nextRuns } from '../shared/slots.js';
+import { nextRuns, todayIST } from '../shared/slots.js';
+import { applyCoupon, normaliseCode } from '../shared/coupon.js';
 import { billFor } from '../shared/bill.js';
-import { getOrder, setStatus, paidCounts, getSetting } from './_store.js';
+import { getOrder, setStatus, paidCounts, getSetting, couponUsedBy } from './_store.js';
+import { notifyPaid } from './_notify.js';
 import { cashfreeOrderStatus, cashfreePayments, demoMode } from './_cashfree.js';
 
 const MENU = new Map(MENU_ITEMS.filter((m) => !EXCLUDED_CATEGORIES.includes(m.category)).map((m) => [m.id, m]));
@@ -35,11 +37,25 @@ export function priceOrder(body, now = new Date()) {
   }
   const items = [...merged].map(([id, qty]) => {
     const m = MENU.get(id);
-    return { id, name: m.name, price: m.price, qty, isVeg: m.isVeg };
+    return { id, name: m.name, price: m.price, qty, isVeg: m.isVeg, category: m.category };
   });
   const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
   if (subtotal < MIN_ORDER) throw new BadRequest(`Minimum order is ₹${MIN_ORDER} before GST.`);
-  return { name, phone, hostel, drop_id: run.id, service_date: run.serviceDate, items, subtotal, amount: billFor(subtotal).total };
+  return { name, phone, hostel, drop_id: run.id, service_date: run.serviceDate, items, subtotal, coupon_code: null, discount: 0, amount: billFor(subtotal).total };
+}
+
+// Works out what a coupon code takes off these items for this phone number.
+// Returns { code, discount, error }; error is a message for the customer.
+export async function couponFor(rawCode, items, phone, now = new Date()) {
+  const code = normaliseCode(rawCode);
+  if (!code) return { code: '', discount: 0, error: '' };
+  const coupons = await getSetting('coupons', []);
+  const coupon = coupons.find((c) => c.code === code);
+  const result = applyCoupon(coupon, items, todayIST(now));
+  if (result.discount > 0 && coupon.oncePerPhone && phone && await couponUsedBy(code, phone)) {
+    return { code, discount: 0, error: 'That code has already been used with this mobile number.' };
+  }
+  return { code, ...result };
 }
 
 // Whether ordering is switched off by staff, and which of the next runs are full.
@@ -49,7 +65,7 @@ export async function shopState(now = new Date()) {
   const byDate = {};
   for (const date of new Set(runs.map((r) => r.serviceDate))) byDate[date] = await paidCounts(date);
   const full = runs.filter((r) => (byDate[r.serviceDate][r.id] || 0) >= MAX_ORDERS_PER_RUN).map((r) => r.id);
-  return { paused: paused === true, full };
+  return { paused: paused === true, full, soldOut: await getSetting('soldOut', []) };
 }
 
 export function newOrderId(serviceDate, dropId) {
@@ -65,7 +81,7 @@ export async function syncOrder(id) {
   if (!order || order.status === 'paid' || demoMode) return order;
   const cf = await cashfreeOrderStatus(id);
   if (cf.status === 'PAID' && cf.amount === Number(order.amount)) {
-    await setStatus(id, 'paid');
+    if (await setStatus(id, 'paid')) await notifyPaid(order);
   } else if (order.status === 'pending') {
     if (cf.status === 'EXPIRED' || cf.status === 'TERMINATED') {
       await setStatus(id, 'failed');
@@ -81,7 +97,7 @@ export async function syncOrder(id) {
 
 export function publicOrder(o) {
   const drop = DROPS.find((d) => d.id === o.drop_id);
-  return { id: o.id, status: o.status, kitchenStatus: o.kitchen_status, subtotal: o.subtotal, amount: o.amount, items: o.items, name: o.name, hostel: o.hostel,
+  return { id: o.id, status: o.status, kitchenStatus: o.kitchen_status, subtotal: o.subtotal, discount: o.discount || 0, couponCode: o.coupon_code || '', amount: o.amount, items: o.items, name: o.name, hostel: o.hostel,
            serviceDate: o.service_date, drop: drop && { name: drop.name, point: drop.point, time: drop.time } };
 }
 

@@ -12,6 +12,7 @@ export const OUTLET = {
 };
 
 // One delivery run per campus each evening (India time, 24-hour HH:MM).
+// The time is when the rider reaches the gate, not when he leaves the outlet.
 export const DROPS = [
   { id: 'niser', name: 'NISER', point: 'NISER main gate', time: '18:30' },
   { id: 'iit', name: 'IIT Bhubaneswar', point: 'IIT main gate', time: '19:00' },
@@ -19,7 +20,7 @@ export const DROPS = [
 ];
 
 // Orders for a run close this many minutes before it leaves.
-export const CUTOFF_MINUTES = 30;
+export const CUTOFF_MINUTES = 45;
 
 // Smallest order we deliver, in rupees, before GST. Delivery itself is free.
 export const MIN_ORDER = 250;
@@ -27,7 +28,7 @@ export const MIN_ORDER = 250;
 // GST added on top of menu prices, split equally into CGST and SGST.
 export const GST_PERCENT = 5;
 
-// How long the rider waits at the gate before leaving the order with campus security.
+// How long the rider waits at the gate before leaving the order there.
 export const WAIT_MINUTES = 10;
 
 // Most paid orders one run can carry. Further orders for that run are refused.

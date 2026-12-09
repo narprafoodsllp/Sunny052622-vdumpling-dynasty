@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { OUTLET, GST_PERCENT } from '../shared/config.js';
+import { OUTLET, GST_PERCENT, EXCLUDED_CATEGORIES } from '../shared/config.js';
+import { MENU_ITEMS, MENU_CATEGORIES, CATEGORY_LABELS } from '../shared/menuData.js';
 import { billFor } from '../shared/bill.js';
 import { formatTime } from '../shared/slots.js';
 import { rupee, money, api } from './lib.js';
@@ -28,7 +29,7 @@ function ring(ctx) {
 }
 
 function Slip({ order, run, date }) {
-  const bill = billFor(order.subtotal);
+  const bill = billFor(order.subtotal, order.discount || 0);
   return (
     <div className="print-slip">
       {/* Kitchen order ticket */}
@@ -58,6 +59,7 @@ function Slip({ order, run, date }) {
         ))}
         <hr />
         <p className="slip-row"><span>Item total</span><span>{money(bill.subtotal)}</span></p>
+        {bill.discount > 0 && <p className="slip-row"><span>Code {order.coupon_code}</span><span>-{money(bill.discount)}</span></p>}
         <p className="slip-row"><span>CGST {GST_PERCENT / 2}%</span><span>{money(bill.cgst)}</span></p>
         <p className="slip-row"><span>SGST {GST_PERCENT / 2}%</span><span>{money(bill.sgst)}</span></p>
         {bill.roundOff !== 0 && <p className="slip-row"><span>Round off</span><span>{bill.roundOff.toFixed(2)}</span></p>}
@@ -79,6 +81,8 @@ export default function KitchenPage() {
   const [soundOn, setSoundOn] = useState(false);
   const [openId, setOpenId] = useState('');
   const [printing, setPrinting] = useState(null);
+  const [stockOpen, setStockOpen] = useState(false);
+  const [stockFind, setStockFind] = useState('');
   const audio = useRef(null);
 
   const load = useCallback(() => {
@@ -121,6 +125,13 @@ export default function KitchenPage() {
     audio.current.resume();
     ring(audio.current);
     setSoundOn(true);
+  }
+
+  async function setSoldOut(id, out) {
+    try {
+      await api(`/api/kitchen?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ soldOut: { id, out } }) });
+      load();
+    } catch (e) { setError(e.message); }
   }
 
   async function move(order, status) {
@@ -187,6 +198,43 @@ export default function KitchenPage() {
             {data.paused ? 'Start taking orders again' : 'Stop taking orders'}
           </button>
         </div>
+        <div className="mt-2 rounded-xl bg-neutral-100 px-4 py-2 text-sm">
+          <button onClick={() => setStockOpen(!stockOpen)} aria-expanded={stockOpen} className="flex w-full items-center justify-between font-semibold">
+            <span>Sold-out items: {data.soldOut.length === 0 ? 'none' : data.soldOut.length}</span>
+            <span className="rounded-lg border border-neutral-400 bg-white px-3 py-1.5">{stockOpen ? 'Close' : 'Mark an item sold out'}</span>
+          </button>
+          {stockOpen && (
+            <div className="mt-3">
+              <label className="block font-medium">Find an item
+                <input value={stockFind} onChange={(e) => setStockFind(e.target.value)} className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-base" />
+              </label>
+              <div className="mt-2 max-h-80 overflow-y-auto rounded-lg bg-white">
+                {MENU_CATEGORIES.filter((c) => !EXCLUDED_CATEGORIES.includes(c)).map((c) => {
+                  const rows = MENU_ITEMS.filter((m) => m.category === c && m.name.toLowerCase().includes(stockFind.trim().toLowerCase()));
+                  if (rows.length === 0) return null;
+                  return (
+                    <div key={c}>
+                      <p className="bg-neutral-200 px-3 py-1 text-xs font-bold uppercase tracking-wide">{CATEGORY_LABELS[c] || c}</p>
+                      {rows.map((m) => {
+                        const out = data.soldOut.includes(m.id);
+                        return (
+                          <label key={m.id} className={`flex items-center justify-between gap-3 border-b border-neutral-100 px-3 py-2 ${out ? 'bg-red-50' : ''}`}>
+                            <span>{m.name}</span>
+                            <span className="flex items-center gap-2 font-semibold">
+                              {out ? 'Sold out' : 'Available'}
+                              <input type="checkbox" checked={out} onChange={(e) => setSoldOut(m.id, e.target.checked)} className="h-5 w-5 accent-[#DC143C]" aria-label={`${m.name} sold out`} />
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="mt-2 text-neutral-600">Tick an item to hide it from customers. Untick it when it is back. Sold-out items stay switched off until you untick them.</p>
+            </div>
+          )}
+        </div>
         <p className="mt-2 text-sm text-neutral-600">Rider's phone: open <span className="font-mono">/rider?key=…</span> with the same key to mark orders delivered.</p>
         {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
         {waiting > 0 && (
@@ -214,7 +262,7 @@ export default function KitchenPage() {
                   {r.orders.map((o) => {
                     const isOpen = openId === o.id;
                     const badge = { new: 'bg-brand text-white', accepted: 'bg-amber-100 text-amber-900', ready: 'bg-green-100 text-green-900', delivered: 'bg-neutral-200 text-neutral-700', left_with_guard: 'bg-purple-100 text-purple-900' }[o.kitchen_status];
-                    const label = { new: 'NEW', accepted: 'Cooking', ready: 'Ready', delivered: 'Delivered', left_with_guard: 'With guard' }[o.kitchen_status];
+                    const label = { new: 'NEW', accepted: 'Cooking', ready: 'Ready', delivered: 'Delivered', left_with_guard: 'Left at gate' }[o.kitchen_status];
                     return (
                       <li key={o.id} className={`rounded-lg border p-3 text-sm ${o.kitchen_status === 'new' ? 'border-brand bg-red-50' : 'border-neutral-200 bg-neutral-50'}`}>
                         <button onClick={() => setOpenId(isOpen ? '' : o.id)} aria-expanded={isOpen} className="flex w-full items-center justify-between gap-3 text-left">

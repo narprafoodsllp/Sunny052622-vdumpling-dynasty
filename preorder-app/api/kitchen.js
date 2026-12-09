@@ -23,6 +23,12 @@ export default async function handler(req, res) {
         await setSetting('paused', req.body.paused);
         return res.status(200).json({ ok: true, paused: req.body.paused });
       }
+      if (req.body?.soldOut && Number.isInteger(req.body.soldOut.id)) {
+        const now = (await getSetting('soldOut', [])).filter((x) => x !== req.body.soldOut.id);
+        if (req.body.soldOut.out === true) now.push(req.body.soldOut.id);
+        await setSetting('soldOut', now);
+        return res.status(200).json({ ok: true, soldOut: now });
+      }
       const { id, status } = req.body || {};
       if (typeof id !== 'string' || !KITCHEN_STEPS.includes(status)) return res.status(400).json({ error: 'Bad request.' });
       const ok = await setKitchenStatus(id, status);
@@ -38,7 +44,7 @@ export default async function handler(req, res) {
       return { ...d, orders: mine, totals: [...totals].map(([name, qty]) => ({ name, qty })).sort((a, b) => b.qty - a.qty),
                amount: mine.reduce((s, o) => s + Number(o.amount), 0) };
     });
-    return res.status(200).json({ date, today: todayIST(), paused: (await getSetting('paused', false)) === true, runs });
+    return res.status(200).json({ date, today: todayIST(), paused: (await getSetting('paused', false)) === true, soldOut: await getSetting('soldOut', []), runs });
   } catch (err) {
     return fail(res, err);
   }

@@ -8,27 +8,43 @@ const mem = (globalThis.__vddOrders ||= new Map());
 export const usingDatabase = Boolean(sql);
 
 export async function insertOrder(o) {
-  if (!sql) { mem.set(o.id, { ...o, status: 'pending', kitchen_status: 'new', created_at: new Date().toISOString(), paid_at: null }); return; }
-  await sql`insert into orders (id, service_date, drop_id, name, phone, hostel, items, subtotal, amount)
-            values (${o.id}, ${o.service_date}, ${o.drop_id}, ${o.name}, ${o.phone}, ${o.hostel}, ${JSON.stringify(o.items)}::jsonb, ${o.subtotal}, ${o.amount})`;
+  if (!sql) { mem.set(o.id, { coupon_code: null, discount: 0, ...o, status: 'pending', kitchen_status: 'new', created_at: new Date().toISOString(), paid_at: null }); return; }
+  await sql`insert into orders (id, service_date, drop_id, name, phone, hostel, items, subtotal, amount, coupon_code, discount)
+            values (${o.id}, ${o.service_date}, ${o.drop_id}, ${o.name}, ${o.phone}, ${o.hostel}, ${JSON.stringify(o.items)}::jsonb, ${o.subtotal}, ${o.amount}, ${o.coupon_code || null}, ${o.discount || 0})`;
 }
 
 export async function getOrder(id) {
   if (!sql) return mem.get(id) || null;
   const rows = await sql`select id, to_char(service_date, 'YYYY-MM-DD') as service_date, drop_id, name, phone, hostel,
-                                items, subtotal, amount, status, kitchen_status, created_at, paid_at from orders where id = ${id}`;
+                                items, subtotal, amount, coupon_code, discount, status, kitchen_status, created_at, paid_at from orders where id = ${id}`;
   return rows[0] || null;
 }
 
+// Returns true only when this call changed the status, so that alerts for a
+// newly paid order are sent exactly once.
 export async function setStatus(id, status) {
-  if (!sql) { const o = mem.get(id); if (o) { o.status = status; if (status === 'paid') o.paid_at = new Date().toISOString(); } return; }
-  if (status === 'paid') await sql`update orders set status = 'paid', paid_at = now() where id = ${id} and status <> 'paid'`;
-  else await sql`update orders set status = ${status} where id = ${id} and status = 'pending'`;
+  if (!sql) {
+    const o = mem.get(id);
+    if (!o || o.status === status || (status !== 'paid' && o.status !== 'pending')) return false;
+    o.status = status; if (status === 'paid') o.paid_at = new Date().toISOString();
+    return true;
+  }
+  const rows = status === 'paid'
+    ? await sql`update orders set status = 'paid', paid_at = now() where id = ${id} and status <> 'paid' returning id`
+    : await sql`update orders set status = ${status} where id = ${id} and status = 'pending' returning id`;
+  return rows.length > 0;
+}
+
+// Whether this phone number already has a paid order that used the code.
+export async function couponUsedBy(code, phone) {
+  if (!sql) return [...mem.values()].some((o) => o.status === 'paid' && o.coupon_code === code && o.phone === phone);
+  const rows = await sql`select 1 from orders where status = 'paid' and coupon_code = ${code} and phone = ${phone} limit 1`;
+  return rows.length > 0;
 }
 
 export async function paidOrdersFor(serviceDate) {
   if (!sql) return [...mem.values()].filter((o) => o.service_date === serviceDate && o.status === 'paid');
-  return sql`select id, to_char(service_date, 'YYYY-MM-DD') as service_date, drop_id, name, phone, hostel, items, subtotal, amount, kitchen_status, paid_at
+  return sql`select id, to_char(service_date, 'YYYY-MM-DD') as service_date, drop_id, name, phone, hostel, items, subtotal, amount, coupon_code, discount, kitchen_status, paid_at
              from orders where service_date = ${serviceDate} and status = 'paid' order by paid_at`;
 }
 

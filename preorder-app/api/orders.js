@@ -1,4 +1,6 @@
-import { priceOrder, newOrderId, baseUrl, fail, shopState, BadRequest } from './_lib.js';
+import { priceOrder, newOrderId, baseUrl, fail, shopState, couponFor, BadRequest } from './_lib.js';
+import { billFor } from '../shared/bill.js';
+import { notifyPaid } from './_notify.js';
 import { insertOrder, setStatus } from './_store.js';
 import { createCashfreeOrder, demoMode, cashfreeMode } from './_cashfree.js';
 
@@ -10,11 +12,20 @@ export default async function handler(req, res) {
     const shop = await shopState();
     if (shop.paused) throw new BadRequest('We are not taking pre-orders right now. Please check again later.');
     if (shop.full.includes(order.drop_id)) throw new BadRequest('That run is full. Please choose another campus run or try tomorrow.');
+    const gone = order.items.filter((i) => shop.soldOut.includes(i.id));
+    if (gone.length) throw new BadRequest(`Sold out for now: ${gone.map((i) => i.name).join(', ')}. Please remove it and try again.`);
+    if (req.body.coupon) {
+      const c = await couponFor(req.body.coupon, order.items, order.phone);
+      if (c.error) throw new BadRequest(c.error);
+      order.coupon_code = c.code;
+      order.discount = c.discount;
+      order.amount = billFor(order.subtotal, c.discount).total;
+    }
     const id = newOrderId(order.service_date, order.drop_id);
     await insertOrder({ id, ...order });
 
     if (demoMode) {
-      await setStatus(id, 'paid');
+      if (await setStatus(id, 'paid')) await notifyPaid({ id, ...order });
       return res.status(200).json({ orderId: id, demo: true });
     }
     const origin = baseUrl(req);

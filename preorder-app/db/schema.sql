@@ -24,3 +24,7 @@ create table if not exists settings (
   key   text primary key,
   value jsonb not null
 );
+
+-- Added with coupon codes.
+alter table orders add column if not exists coupon_code text;
+alter table orders add column if not exists discount integer not null default 0;

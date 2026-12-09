@@ -5,7 +5,7 @@ University to pre-order, pay online through Cashfree, and collect at the campus 
 
 ## How it works
 
-- One delivery run per campus each evening. Times, cut-off, minimum order and drop points
+- One delivery run per campus each evening; the time shown is when the rider reaches the gate. Times, cut-off, minimum order and drop points
   are in `shared/config.js`.
 - Before a run's cut-off, orders are for today. After it, orders are taken for tomorrow.
 - Prices come from the website's menu (`../src/data/menuData.js`), copied in at build time
@@ -23,7 +23,8 @@ University to pre-order, pay online through Cashfree, and collect at the campus 
 | `/` | Customer | Choose campus, choose food, pay |
 | `/status?order_id=…` | Customer | Confirmation after payment |
 | `/kitchen?key=…` | Staff | Paid orders for today, bell, accept, ready, print, stop/start ordering |
-| `/rider?key=…` | Rider | Mark each order handed over or left with the security guard |
+| `/admin?key=…` | Owner | Coupon codes (uses `ADMIN_KEY`) |
+| `/rider?key=…` | Rider | Mark each order handed over or left at the gate |
 
 ## Run locally
 
@@ -46,9 +47,13 @@ npm test          # cut-off logic tests
 ## Guardrails
 
 - A pop-up on arrival and a required tick-box before paying state: no cancellation or refund after payment
-  (full refund if we cannot deliver), be at the gate, uncollected orders go to the security guard.
+  (full refund if we cannot deliver), be at the gate, uncollected orders are left at the gate.
 - Staff can stop and restart ordering from the kitchen screen.
 - Each run takes at most `MAX_ORDERS_PER_RUN` paid orders (`shared/config.js`).
+- Staff can mark single items sold out from the kitchen screen.
+- Coupon codes skip Mo:Mo by default, can be capped, expire, and work once per mobile number.
+  GST is charged after the discount.
+- Every paid order can also alert a Telegram group (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`).
 
 ## Not built yet
 
