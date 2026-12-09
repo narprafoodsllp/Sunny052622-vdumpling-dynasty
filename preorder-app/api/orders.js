@@ -11,7 +11,7 @@ export default async function handler(req, res) {
     const order = priceOrder(req.body);
     const shop = await shopState();
     if (shop.paused) throw new BadRequest('We are not taking pre-orders right now. Please check again later.');
-    if (shop.full.includes(order.drop_id)) throw new BadRequest('That run is full. Please choose another campus run or try tomorrow.');
+    if (shop.full.includes(order.drop_id)) throw new BadRequest('That run is full for today. Please try again tomorrow.');
     const gone = order.items.filter((i) => shop.soldOut.includes(i.id));
     if (gone.length) throw new BadRequest(`Sold out for now: ${gone.map((i) => i.name).join(', ')}. Please remove it and try again.`);
     if (req.body.coupon) {

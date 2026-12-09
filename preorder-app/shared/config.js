@@ -19,8 +19,12 @@ export const DROPS = [
   { id: 'centurion', name: 'Centurion University', point: 'Centurion main gate', time: '19:30' },
 ];
 
-// Orders for a run close this many minutes before it leaves.
-export const CUTOFF_MINUTES = 45;
+// Ordering opens at this time each day (India time). Orders are for the same
+// evening only; nothing is taken for the next day.
+export const ORDER_OPENS = '12:00';
+
+// Orders for a run close this many minutes before the rider reaches the gate.
+export const CUTOFF_MINUTES = 60;
 
 // Smallest order we deliver, in rupees, before GST. Delivery itself is free.
 export const MIN_ORDER = 250;

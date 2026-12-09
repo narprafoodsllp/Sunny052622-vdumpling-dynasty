@@ -77,7 +77,6 @@ export default function KitchenPage() {
   const key = new URLSearchParams(window.location.search).get('key') || '';
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
-  const [day, setDay] = useState('today');
   const [soundOn, setSoundOn] = useState(false);
   const [openId, setOpenId] = useState('');
   const [printing, setPrinting] = useState(null);
@@ -86,13 +85,10 @@ export default function KitchenPage() {
   const audio = useRef(null);
 
   const load = useCallback(() => {
-    const date = day === 'tomorrow' && data?.today
-      ? new Date(new Date(`${data.today}T12:00:00Z`).getTime() + 86400000).toISOString().slice(0, 10)
-      : '';
-    api(`/api/kitchen?key=${encodeURIComponent(key)}${date ? `&date=${date}` : ''}`)
+    api(`/api/kitchen?key=${encodeURIComponent(key)}`)
       .then((d) => { setData(d); setError(''); })
       .catch((e) => setError(e.message));
-  }, [key, day, data?.today]);
+  }, [key]);
 
   useEffect(() => {
     load();
@@ -195,11 +191,6 @@ export default function KitchenPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-xl font-bold">Campus runs · {data.date}</h1>
           <div className="flex items-center gap-2">
-            <div className="flex overflow-hidden rounded-lg border border-neutral-300 text-sm font-medium">
-              {['today', 'tomorrow'].map((d) => (
-                <button key={d} onClick={() => setDay(d)} aria-pressed={day === d} className={`px-3 py-1.5 capitalize ${day === d ? 'bg-ink text-white' : 'bg-white'}`}>{d}</button>
-              ))}
-            </div>
             <button onClick={load} className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm font-medium">Refresh</button>
           </div>
         </div>

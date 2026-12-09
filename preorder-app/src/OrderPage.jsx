@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MENU_ITEMS, MENU_CATEGORIES, CATEGORY_LABELS } from '../shared/menuData.js';
-import { OUTLET, MIN_ORDER, MAX_QTY, EXCLUDED_CATEGORIES, CUTOFF_MINUTES, GST_PERCENT } from '../shared/config.js';
+import { OUTLET, MIN_ORDER, MAX_QTY, EXCLUDED_CATEGORIES, CUTOFF_MINUTES, GST_PERCENT, ORDER_OPENS } from '../shared/config.js';
 import { billFor } from '../shared/bill.js';
-import { nextRuns, formatTime } from '../shared/slots.js';
-import { rupee, money, dayLabel, api, saved } from './lib.js';
+import { todayRuns, closedMessage, formatTime } from '../shared/slots.js';
+import { rupee, money, api, saved } from './lib.js';
 import { TermsList, TermsPopup } from './Terms.jsx';
 
 const CATEGORIES = MENU_CATEGORIES.filter((c) => !EXCLUDED_CATEGORIES.includes(c) && MENU_ITEMS.some((m) => m.category === c));
@@ -37,7 +37,7 @@ function Stepper({ qty, onChange, name }) {
 }
 
 export default function OrderPage() {
-  const [runs, setRuns] = useState(() => nextRuns());
+  const [runs, setRuns] = useState(() => todayRuns());
   const [dropId, setDropId] = useState(() => saved.get().dropId || '');
   const [category, setCategory] = useState(CATEGORIES[0]);
   const [vegOnly, setVegOnly] = useState(false);
@@ -58,11 +58,16 @@ export default function OrderPage() {
 
   // Cut-offs pass while the page is open, so refresh the run dates each minute.
   useEffect(() => {
-    const t = setInterval(() => setRuns(nextRuns()), 60000);
+    const t = setInterval(() => setRuns(todayRuns()), 30000);
     return () => clearInterval(t);
   }, []);
 
-  const run = runs.find((r) => r.id === dropId && !shop.full.includes(r.id));
+  const run = runs.find((r) => r.id === dropId && r.open && !shop.full.includes(r.id));
+  const picked = runs.find((r) => r.id === dropId);
+  const noneOpen = runs.every((r) => !r.open);
+
+  // If the cut-off passes while the review sheet is open, close it.
+  useEffect(() => { if (checkout && !run) setCheckout(false); }, [checkout, run]);
   const lines = useMemo(
     () => Object.entries(cart).map(([id, qty]) => ({ ...MENU_ITEMS.find((m) => m.id === Number(id)), qty })),
     [cart]
@@ -116,14 +121,14 @@ export default function OrderPage() {
       const data = await api('/api/orders', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ ...form, dropId, serviceDate: run.serviceDate, agreed, coupon: coupon?.code || '', items: lines.map((l) => ({ id: l.id, qty: l.qty })) }),
+        body: JSON.stringify({ ...form, dropId, agreed, coupon: coupon?.code || '', items: lines.map((l) => ({ id: l.id, qty: l.qty })) }),
       });
       if (data.demo) { window.location.href = `/status?order_id=${data.orderId}`; return; }
       if (typeof window.Cashfree !== 'function') throw new Error('The payment page could not load. Check your connection and try again.');
       await window.Cashfree({ mode: data.mode }).checkout({ paymentSessionId: data.paymentSessionId, redirectTarget: '_self' });
     } catch (err) {
       setError(err.message);
-      setRuns(nextRuns());
+      setRuns(todayRuns());
       api('/api/shop').then(setShop).catch(() => {});
       setBusy(false);
     }
@@ -140,7 +145,7 @@ export default function OrderPage() {
           </div>
         </div>
         <p className="mt-4 text-sm text-white/95">
-          Order by the cut-off, pay online, and collect hot Mo:Mo at your campus gate. Free delivery on orders of {rupee(MIN_ORDER)} or more. Prices exclude {GST_PERCENT}% GST.
+          Order between {formatTime(ORDER_OPENS)} and the cut-off, pay online, and collect hot Mo:Mo at your campus gate the same evening. Free delivery on orders of {rupee(MIN_ORDER)} or more. Prices exclude {GST_PERCENT}% GST.
         </p>
       </header>
 
@@ -155,22 +160,26 @@ export default function OrderPage() {
       <section aria-labelledby="where" className="px-4 pt-5">
         <h2 id="where" className="text-sm font-semibold uppercase tracking-wide text-neutral-500">1. Where should we bring it?</h2>
         <div className="mt-3 space-y-2">
-          {runs.map((r) => { const isFull = shop.full.includes(r.id); return (
+          {runs.map((r) => { const isFull = !r.open || shop.full.includes(r.id); return (
             <label key={r.id} className={`flex items-center gap-3 rounded-xl border p-3 ${isFull ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'} ${dropId === r.id && !isFull ? 'border-brand bg-red-50' : 'border-neutral-200'}`}>
               <input type="radio" name="drop" value={r.id} disabled={isFull} checked={dropId === r.id && !isFull} onChange={() => setDropId(r.id)} className="h-4 w-4 accent-[#DC143C]" />
               <span className="flex-1">
-                <span className="block font-semibold">{r.name}{isFull && ' · This run is full'}</span>
-                <span className="block text-sm text-neutral-600">{r.point} · {dayLabel(r.serviceDate, r.isToday)} at {formatTime(r.time)}</span>
+                <span className="block font-semibold">{r.name}{r.state === 'closed' ? ' · Closed for today' : r.state === 'early' ? ` · Opens at ${formatTime(ORDER_OPENS)}` : isFull ? ' · This run is full' : ''}</span>
+                <span className="block text-sm text-neutral-600">{r.point} · Today at {formatTime(r.time)}</span>
               </span>
               <span className="text-right text-xs text-neutral-500">Order by<br /><span className="font-semibold text-neutral-800">{formatTime(r.cutoff)}</span></span>
             </label>
           ); })}
         </div>
-        {run && !run.isToday && (
-          <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            Today's order window for {run.name} has closed. This order will be delivered {dayLabel(run.serviceDate, false).replace(/^T/, 't')}.
+        {noneOpen ? (
+          <p role="status" className="mt-3 rounded-xl border-2 border-brand bg-red-50 px-3 py-3 font-semibold text-ink">
+            {runs[0].state === 'early'
+              ? `Ordering opens today at ${formatTime(ORDER_OPENS)}. Please come back then.`
+              : `Orders are closed for today. You can order tomorrow from ${formatTime(ORDER_OPENS)} until the cut-off for your campus.`}
           </p>
-        )}
+        ) : picked && !picked.open ? (
+          <p role="status" className="mt-3 rounded-xl border-2 border-brand bg-red-50 px-3 py-3 font-semibold text-ink">{closedMessage(picked)}</p>
+        ) : null}
       </section>
 
       <section aria-labelledby="what" className="pt-6">
@@ -222,7 +231,7 @@ export default function OrderPage() {
           <button disabled={!run || shortBy > 0 || shop.paused} onClick={() => { setError(''); setCheckout(true); }}
             className="flex w-full items-center justify-between rounded-xl bg-brand px-4 py-3 font-semibold text-white disabled:bg-neutral-300">
             <span>{count} {count === 1 ? 'item' : 'items'} · {rupee(subtotal)} <span className="font-normal">+ GST</span></span>
-            <span>{shop.paused ? 'Orders paused' : !run ? 'Choose a campus first' : 'Review order'}</span>
+            <span>{shop.paused ? 'Orders paused' : noneOpen ? 'Closed for today' : !run ? 'Choose an open campus' : 'Review order'}</span>
           </button>
         </div>
       )}
@@ -235,7 +244,7 @@ export default function OrderPage() {
               <button type="button" onClick={() => setCheckout(false)} className="rounded-lg px-3 py-1 text-sm font-medium text-neutral-600">Back to menu</button>
             </div>
             <p className="mt-2 rounded-lg bg-neutral-100 px-3 py-2 text-sm">
-              <span className="font-semibold">{run.point}</span> · {dayLabel(run.serviceDate, run.isToday)} at {formatTime(run.time)}
+              <span className="font-semibold">{run.point}</span> · Today at {formatTime(run.time)}
             </p>
             <ul className="mt-3 divide-y divide-neutral-100">
               {lines.map((l) => (

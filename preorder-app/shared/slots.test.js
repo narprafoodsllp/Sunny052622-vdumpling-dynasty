@@ -1,35 +1,45 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nextRuns, formatTime, todayIST } from './slots.js';
+import { todayRuns, closedMessage, formatTime, todayIST } from './slots.js';
 
 const at = (istHHMM, day = '2026-12-09') => new Date(`${day}T${istHHMM}:00+05:30`);
+const states = (t, day) => todayRuns(at(t, day)).map((r) => r.state);
 
-test('before every cut-off, all runs are today', () => {
-  const runs = nextRuns(at('17:44'));
-  assert.deepEqual(runs.map((r) => r.serviceDate), ['2026-12-09', '2026-12-09', '2026-12-09']);
-  assert.deepEqual(runs.map((r) => r.cutoff), ['17:45', '18:15', '18:45']);
+test('cut-offs are 60 minutes before each run', () => {
+  assert.deepEqual(todayRuns(at('13:00')).map((r) => r.cutoff), ['17:30', '18:00', '18:30']);
 });
 
-test('at the cut-off minute the run rolls to tomorrow', () => {
-  const runs = nextRuns(at('17:45'));
-  assert.equal(runs[0].serviceDate, '2026-12-10');
-  assert.equal(runs[1].serviceDate, '2026-12-09');
+test('before noon nothing can be ordered yet', () => {
+  assert.deepEqual(states('11:59'), ['early', 'early', 'early']);
+  assert.deepEqual(states('00:10'), ['early', 'early', 'early']);
 });
 
-test('late evening, every run is tomorrow', () => {
-  const runs = nextRuns(at('23:30'));
-  assert.ok(runs.every((r) => r.serviceDate === '2026-12-10' && !r.isToday));
+test('from noon until each cut-off the run is open', () => {
+  assert.deepEqual(states('12:00'), ['open', 'open', 'open']);
+  assert.deepEqual(states('17:29'), ['open', 'open', 'open']);
 });
 
-test('just after midnight IST, runs are for the new day', () => {
-  const runs = nextRuns(at('00:10', '2026-12-10'));
-  assert.ok(runs.every((r) => r.serviceDate === '2026-12-10' && r.isToday));
-  assert.equal(todayIST(at('00:10', '2026-12-10')), '2026-12-10');
+test('at the cut-off minute a run closes, others stay open', () => {
+  assert.deepEqual(states('17:30'), ['closed', 'open', 'open']);
+  assert.deepEqual(states('18:00'), ['closed', 'closed', 'open']);
+  assert.deepEqual(states('18:30'), ['closed', 'closed', 'closed']);
 });
 
-test('month end rolls over correctly', () => {
-  const runs = nextRuns(at('21:00', '2026-12-31'));
-  assert.equal(runs[0].serviceDate, '2027-01-01');
+test('late evening everything is closed and nothing rolls to tomorrow', () => {
+  const runs = todayRuns(at('23:30', '2026-12-31'));
+  assert.ok(runs.every((r) => r.state === 'closed' && !r.open && r.serviceDate === '2026-12-31'));
+});
+
+test('the service date is always today in India', () => {
+  assert.equal(todayRuns(at('00:10', '2027-01-01'))[0].serviceDate, '2027-01-01');
+  assert.equal(todayIST(at('00:10', '2027-01-01')), '2027-01-01');
+});
+
+test('closed messages say when ordering is possible', () => {
+  const [niser] = todayRuns(at('18:00'));
+  assert.equal(closedMessage(niser), 'Orders for NISER are closed for today. The cut-off was 5:30 PM. You can order tomorrow from 12:00 PM to 5:30 PM.');
+  const [early] = todayRuns(at('09:00'));
+  assert.equal(closedMessage(early), 'Orders for NISER open today at 12:00 PM and close at 5:30 PM.');
 });
 
 test('formatTime', () => {
