@@ -1,8 +1,8 @@
 import { MENU_ITEMS } from '../shared/menuData.js';
-import { DROPS, MIN_ORDER, MAX_QTY, EXCLUDED_CATEGORIES } from '../shared/config.js';
+import { DROPS, MIN_ORDER, MAX_QTY, MAX_ORDERS_PER_RUN, EXCLUDED_CATEGORIES } from '../shared/config.js';
 import { nextRuns } from '../shared/slots.js';
 import { billFor } from '../shared/bill.js';
-import { getOrder, setStatus } from './_store.js';
+import { getOrder, setStatus, paidCounts, getSetting } from './_store.js';
 import { cashfreeOrderStatus, cashfreePayments, demoMode } from './_cashfree.js';
 
 const MENU = new Map(MENU_ITEMS.filter((m) => !EXCLUDED_CATEGORIES.includes(m.category)).map((m) => [m.id, m]));
@@ -42,6 +42,16 @@ export function priceOrder(body, now = new Date()) {
   return { name, phone, hostel, drop_id: run.id, service_date: run.serviceDate, items, subtotal, amount: billFor(subtotal).total };
 }
 
+// Whether ordering is switched off by staff, and which of the next runs are full.
+export async function shopState(now = new Date()) {
+  const paused = await getSetting('paused', false);
+  const runs = nextRuns(now);
+  const byDate = {};
+  for (const date of new Set(runs.map((r) => r.serviceDate))) byDate[date] = await paidCounts(date);
+  const full = runs.filter((r) => (byDate[r.serviceDate][r.id] || 0) >= MAX_ORDERS_PER_RUN).map((r) => r.id);
+  return { paused: paused === true, full };
+}
+
 export function newOrderId(serviceDate, dropId) {
   const rand = Math.random().toString(36).slice(2, 8).toUpperCase();
   return `VDD-${serviceDate.replaceAll('-', '')}-${dropId}-${rand}`;
@@ -71,7 +81,7 @@ export async function syncOrder(id) {
 
 export function publicOrder(o) {
   const drop = DROPS.find((d) => d.id === o.drop_id);
-  return { id: o.id, status: o.status, subtotal: o.subtotal, amount: o.amount, items: o.items, name: o.name, hostel: o.hostel,
+  return { id: o.id, status: o.status, kitchenStatus: o.kitchen_status, subtotal: o.subtotal, amount: o.amount, items: o.items, name: o.name, hostel: o.hostel,
            serviceDate: o.service_date, drop: drop && { name: drop.name, point: drop.point, time: drop.time } };
 }
 

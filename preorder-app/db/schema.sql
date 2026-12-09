@@ -17,3 +17,10 @@ create table if not exists orders (
   ready_at        timestamptz
 );
 create index if not exists orders_run_idx on orders (service_date, drop_id, status);
+
+-- Added with delivery tracking and the pause switch.
+alter table orders add column if not exists delivered_at timestamptz;  -- kitchen_status also takes: delivered | left_with_guard
+create table if not exists settings (
+  key   text primary key,
+  value jsonb not null
+);

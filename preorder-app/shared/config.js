@@ -27,6 +27,12 @@ export const MIN_ORDER = 250;
 // GST added on top of menu prices, split equally into CGST and SGST.
 export const GST_PERCENT = 5;
 
+// How long the rider waits at the gate before leaving the order with campus security.
+export const WAIT_MINUTES = 10;
+
+// Most paid orders one run can carry. Further orders for that run are refused.
+export const MAX_ORDERS_PER_RUN = 30;
+
 // Most plates of one item in a single order.
 export const MAX_QTY = 20;
 

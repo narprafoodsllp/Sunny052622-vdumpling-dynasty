@@ -2,6 +2,15 @@ import { useEffect, useState } from 'react';
 import { OUTLET, GST_PERCENT } from '../shared/config.js';
 import { formatTime } from '../shared/slots.js';
 import { rupee, money, api } from './lib.js';
+import { TermsList } from './Terms.jsx';
+
+const PROGRESS = {
+  new: 'Order received. The kitchen will start on it for your run.',
+  accepted: 'The kitchen is preparing your order.',
+  ready: 'Packed and ready. It leaves with our rider for your gate.',
+  delivered: 'Delivered. Enjoy your meal.',
+  left_with_guard: 'You were not at the gate, so we left your order with the campus security guard there.',
+};
 
 export default function StatusPage() {
   const id = new URLSearchParams(window.location.search).get('order_id') || '';
@@ -38,7 +47,10 @@ export default function StatusPage() {
             <p className="text-sm text-neutral-500">Collect at</p>
             <p className="text-lg font-semibold">{order.drop.point}</p>
             <p className="text-lg">{date}, {formatTime(order.drop.time)}</p>
-            <p className="mt-3 text-sm text-neutral-600">Our rider will call you when he reaches the gate. Show this order number: <span className="font-mono font-semibold text-ink">{order.id.slice(-6)}</span></p>
+            <p role="status" className="mt-3 rounded-lg bg-neutral-100 px-3 py-2 text-sm font-semibold">{PROGRESS[order.kitchenStatus] || PROGRESS.new}</p>
+            {!['delivered', 'left_with_guard'].includes(order.kitchenStatus) && (
+              <p className="mt-3 text-sm text-neutral-600">Our rider will call you when he reaches the gate. Show this order number: <span className="font-mono font-semibold text-ink">{order.id.slice(-6)}</span></p>
+            )}
           </div>
           <ul className="mt-5 divide-y divide-neutral-100">
             {order.items.map((i) => (
@@ -48,6 +60,7 @@ export default function StatusPage() {
           <div className="mt-2 flex justify-between border-t border-neutral-200 pt-3 text-sm"><span>Item total</span><span className="tabular-nums">{rupee(order.subtotal)}</span></div>
           <div className="mt-1 flex justify-between text-sm"><span>GST {GST_PERCENT}% and round off</span><span className="tabular-nums">{money(order.amount - order.subtotal)}</span></div>
           <div className="mt-1 flex justify-between font-bold"><span>Paid</span><span className="tabular-nums">{rupee(order.amount)}</span></div>
+          <div className="mt-5 rounded-xl border-2 border-brand bg-red-50 p-3"><TermsList className="text-sm" /></div>
         </>
       )}
 

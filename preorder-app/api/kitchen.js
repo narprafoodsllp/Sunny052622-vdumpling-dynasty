@@ -1,7 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { DROPS } from '../shared/config.js';
 import { todayIST } from '../shared/slots.js';
-import { paidOrdersFor, setKitchenStatus } from './_store.js';
+import { paidOrdersFor, setKitchenStatus, KITCHEN_STEPS, getSetting, setSetting } from './_store.js';
 import { fail } from './_lib.js';
 
 function keyOk(given) {
@@ -11,15 +11,20 @@ function keyOk(given) {
 }
 
 // GET: paid orders for one day, grouped by campus run, for the kitchen screen.
-// POST { id, status: 'accepted' | 'ready' }: staff move an order along.
+// POST { id, status }: staff or the rider move an order along.
+// POST { paused: true | false }: stop or resume taking new orders.
 export default async function handler(req, res) {
   try {
     if (!keyOk(req.query?.key)) return res.status(401).json({ error: 'Wrong kitchen key.' });
     res.setHeader('cache-control', 'no-store');
 
     if (req.method === 'POST') {
+      if (typeof req.body?.paused === 'boolean') {
+        await setSetting('paused', req.body.paused);
+        return res.status(200).json({ ok: true, paused: req.body.paused });
+      }
       const { id, status } = req.body || {};
-      if (typeof id !== 'string' || !['accepted', 'ready'].includes(status)) return res.status(400).json({ error: 'Bad request.' });
+      if (typeof id !== 'string' || !KITCHEN_STEPS.includes(status)) return res.status(400).json({ error: 'Bad request.' });
       const ok = await setKitchenStatus(id, status);
       return ok ? res.status(200).json({ ok: true }) : res.status(404).json({ error: 'Unknown order.' });
     }
@@ -33,7 +38,7 @@ export default async function handler(req, res) {
       return { ...d, orders: mine, totals: [...totals].map(([name, qty]) => ({ name, qty })).sort((a, b) => b.qty - a.qty),
                amount: mine.reduce((s, o) => s + Number(o.amount), 0) };
     });
-    return res.status(200).json({ date, today: todayIST(), runs });
+    return res.status(200).json({ date, today: todayIST(), paused: (await getSetting('paused', false)) === true, runs });
   } catch (err) {
     return fail(res, err);
   }

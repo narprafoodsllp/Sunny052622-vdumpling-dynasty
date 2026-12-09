@@ -32,11 +32,41 @@ export async function paidOrdersFor(serviceDate) {
              from orders where service_date = ${serviceDate} and status = 'paid' order by paid_at`;
 }
 
-// Kitchen progress for a paid order: accepted (bell stops) then ready (packed).
-export async function setKitchenStatus(id, kitchenStatus) {
-  if (!sql) { const o = mem.get(id); if (!o || o.status !== 'paid') return false; o.kitchen_status = kitchenStatus; return true; }
-  const rows = kitchenStatus === 'accepted'
-    ? await sql`update orders set kitchen_status = 'accepted', accepted_at = coalesce(accepted_at, now()) where id = ${id} and status = 'paid' returning id`
-    : await sql`update orders set kitchen_status = 'ready', accepted_at = coalesce(accepted_at, now()), ready_at = now() where id = ${id} and status = 'paid' returning id`;
+// Progress of a paid order: accepted (bell stops), ready (packed), then
+// delivered or left_with_guard (set by the rider at the gate).
+export const KITCHEN_STEPS = ['accepted', 'ready', 'delivered', 'left_with_guard'];
+
+export async function setKitchenStatus(id, step) {
+  if (!KITCHEN_STEPS.includes(step)) return false;
+  if (!sql) { const o = mem.get(id); if (!o || o.status !== 'paid') return false; o.kitchen_status = step; return true; }
+  const done = step === 'delivered' || step === 'left_with_guard';
+  const rows = await sql`
+    update orders set kitchen_status = ${step},
+      accepted_at  = coalesce(accepted_at, now()),
+      ready_at     = case when ${step} = 'accepted' then ready_at else coalesce(ready_at, now()) end,
+      delivered_at = case when ${done} then now() else delivered_at end
+    where id = ${id} and status = 'paid' returning id`;
   return rows.length > 0;
+}
+
+// How many paid orders each run already has on a given day.
+export async function paidCounts(serviceDate) {
+  const counts = {};
+  if (!sql) { for (const o of mem.values()) if (o.service_date === serviceDate && o.status === 'paid') counts[o.drop_id] = (counts[o.drop_id] || 0) + 1; return counts; }
+  const rows = await sql`select drop_id, count(*)::int as n from orders where service_date = ${serviceDate} and status = 'paid' group by drop_id`;
+  for (const r of rows) counts[r.drop_id] = r.n;
+  return counts;
+}
+
+// Small on/off settings, such as pausing new orders.
+const memSettings = (globalThis.__vddSettings ||= new Map());
+export async function getSetting(key, fallback) {
+  if (!sql) return memSettings.has(key) ? memSettings.get(key) : fallback;
+  const rows = await sql`select value from settings where key = ${key}`;
+  return rows.length ? rows[0].value : fallback;
+}
+export async function setSetting(key, value) {
+  if (!sql) { memSettings.set(key, value); return; }
+  await sql`insert into settings (key, value) values (${key}, ${JSON.stringify(value)}::jsonb)
+            on conflict (key) do update set value = excluded.value`;
 }
