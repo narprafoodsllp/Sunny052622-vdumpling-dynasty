@@ -28,6 +28,8 @@ export async function createCashfreeOrder({ id, amount, phone, name, returnUrl, 
       order_currency: 'INR',
       customer_details: { customer_id: `c${phone}`, customer_phone: phone, customer_name: name },
       order_meta: { return_url: returnUrl, notify_url: notifyUrl },
+      // Cashfree's shortest allowed window, so an abandoned checkout cannot be paid hours later.
+      order_expiry_time: new Date(Date.now() + 16 * 60000).toISOString(),
       order_note: 'VDumpling Dynasty Jatni campus pre-order',
     }),
   });
@@ -43,4 +45,12 @@ export async function cashfreeOrderStatus(id) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(`Cashfree get order failed: ${res.status} ${data.message || ''}`);
   return { status: data.order_status, amount: Number(data.order_amount) };
+}
+
+// Payment attempts made against an order, newest first as Cashfree returns them.
+export async function cashfreePayments(id) {
+  const res = await fetch(`${BASE}/orders/${encodeURIComponent(id)}/payments`, { headers: headers() });
+  const data = await res.json().catch(() => []);
+  if (!res.ok) throw new Error(`Cashfree get payments failed: ${res.status} ${data.message || ''}`);
+  return Array.isArray(data) ? data.map((p) => p.payment_status) : [];
 }
