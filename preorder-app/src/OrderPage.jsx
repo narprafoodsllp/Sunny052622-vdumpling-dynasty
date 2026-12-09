@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { MENU_ITEMS, MENU_CATEGORIES, CATEGORY_LABELS } from '../shared/menuData.js';
 import { OUTLET, MIN_ORDER, MAX_QTY, EXCLUDED_CATEGORIES, CUTOFF_MINUTES, GST_PERCENT, ORDER_OPENS } from '../shared/config.js';
 import { billFor } from '../shared/bill.js';
-import { todayRuns, closedMessage, formatTime } from '../shared/slots.js';
+import { todayRuns, closedMessage, formatTime, todayIST } from '../shared/slots.js';
 import { rupee, money, api, saved } from './lib.js';
 import { TermsList, TermsPopup } from './Terms.jsx';
 
@@ -46,6 +46,10 @@ export default function OrderPage() {
   const [form, setForm] = useState(() => ({ name: saved.get().name || '', phone: saved.get().phone || '', hostel: saved.get().hostel || '' }));
   const [busy, setBusy] = useState(false);
   const [agreed, setAgreed] = useState(false);
+  // A link back to today's order, if this phone placed one.
+  const [lastOrder] = useState(() => {
+    try { const o = JSON.parse(localStorage.getItem('vdd-last-order') || 'null'); return o && o.date === todayIST() ? o.id : ''; } catch { return ''; }
+  });
   const [showTerms, setShowTerms] = useState(true);
   const [shop, setShop] = useState({ paused: false, full: [], soldOut: [] });
   const [couponInput, setCouponInput] = useState('');
@@ -157,6 +161,9 @@ export default function OrderPage() {
         </p>
       )}
 
+      {lastOrder && (
+        <a href={`/status?order_id=${encodeURIComponent(lastOrder)}`} className="mx-4 mt-4 block rounded-xl border-2 border-green-700 bg-green-50 px-4 py-3 font-semibold text-green-900">You have an order today. Tap to track it →</a>
+      )}
       <section aria-labelledby="where" className="px-4 pt-5">
         <h2 id="where" className="text-sm font-semibold uppercase tracking-wide text-neutral-500">1. Where should we bring it?</h2>
         <div className="mt-3 space-y-2">
@@ -299,6 +306,7 @@ export default function OrderPage() {
                 <input type="checkbox" required checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#DC143C]" />
                 I have read this and agree. I will collect my order at {run.point} at {formatTime(run.time)}.
               </label>
+              <p className="mt-2 text-xs text-neutral-600">We will send an order update to this mobile number on WhatsApp.</p>
             </div>
 
             {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}

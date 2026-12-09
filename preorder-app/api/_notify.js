@@ -1,29 +1,38 @@
-// Backup alert for a new paid order: a message to a Telegram group that the
-// owner and managers are in. Does nothing unless both variables are set.
-import { DROPS } from '../shared/config.js';
-import { formatTime } from '../shared/slots.js';
+// WhatsApp messages through Meta's Cloud API: one to the customer when the
+// kitchen accepts the order, one to the managers for every paid order.
+// Nothing is sent unless the token and phone number id are set, and a failed
+// message never breaks or slows an order.
+import { templatePayload, waNumber, managerNumbers, acceptedValues, newOrderValues } from '../shared/whatsapp.js';
 
-const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
-const CHAT = process.env.TELEGRAM_CHAT_ID;
+const env = process.env;
+const on = () => Boolean(env.WHATSAPP_TOKEN && env.WHATSAPP_PHONE_NUMBER_ID);
 
-export async function notifyPaid(order) {
-  if (!TOKEN || !CHAT || !order) return;
-  const drop = DROPS.find((d) => d.id === order.drop_id);
-  const lines = [
-    `New paid pre-order: ${drop ? `${drop.name}, ${formatTime(drop.time)}` : order.drop_id} on ${order.service_date}`,
-    `${order.name} · ${order.phone}${order.hostel ? ` · ${order.hostel}` : ''}`,
-    ...order.items.map((i) => `${i.qty} × ${i.name}`),
-    `Paid ₹${order.amount}${order.coupon_code ? ` (code ${order.coupon_code}, ₹${order.discount} off)` : ''} · Order ${order.id.slice(-6)}`,
-  ];
+async function send(to, template, values) {
+  if (!to) return false;
+  const url = `${env.WHATSAPP_API_BASE || 'https://graph.facebook.com'}/${env.WHATSAPP_API_VERSION || 'v24.0'}/${env.WHATSAPP_PHONE_NUMBER_ID}/messages`;
   try {
-    // An alert must never break or slow an order, so give up after 4 seconds.
-    await fetch(`https://api.telegram.org/bot${TOKEN}/sendMessage`, {
+    const res = await fetch(url, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ chat_id: CHAT, text: lines.join('\n') }),
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${env.WHATSAPP_TOKEN}` },
+      body: JSON.stringify(templatePayload(to, template, env.WHATSAPP_LANG || 'en', values)),
       signal: AbortSignal.timeout(4000),
     });
+    if (!res.ok) console.error('whatsapp send failed', template, res.status, (await res.text()).slice(0, 300));
+    return res.ok;
   } catch (err) {
-    console.error('telegram alert failed', err?.message);
+    console.error('whatsapp send failed', template, err?.message);
+    return false;
   }
+}
+
+export async function notifyPaid(order) {
+  if (!on() || !order) return;
+  const template = env.WHATSAPP_TEMPLATE_NEW_ORDER || 'vdd_new_order';
+  await Promise.all(managerNumbers(env.WHATSAPP_MANAGER_NUMBERS).map((to) => send(to, template, newOrderValues(order))));
+}
+
+export async function notifyAccepted(order, origin) {
+  if (!on() || !order) return;
+  const statusUrl = `${origin}/status?order_id=${encodeURIComponent(order.id)}`;
+  await send(waNumber(order.phone), env.WHATSAPP_TEMPLATE_ACCEPTED || 'vdd_order_accepted', acceptedValues(order, statusUrl));
 }
