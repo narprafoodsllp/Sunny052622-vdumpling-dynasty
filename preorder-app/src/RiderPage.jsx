@@ -3,7 +3,7 @@ import { formatTime } from '../shared/slots.js';
 import { rupee, api } from './lib.js';
 
 // Rider's phone: open /rider?key=... to see today's packed orders per gate
-// and record what happened to each one.
+// and record what happened to each one. The times shown are when he must be at the gate.
 export default function RiderPage() {
   const key = new URLSearchParams(window.location.search).get('key') || '';
   const [data, setData] = useState(null);
@@ -62,14 +62,14 @@ export default function RiderPage() {
                     <p className="mt-1 text-sm">{o.items.map((i) => `${i.qty} × ${i.name}`).join(', ')}</p>
                     <p className="mt-1 text-sm">{rupee(o.amount)} · paid online, collect nothing</p>
                     {done ? (
-                      <p className="mt-2 text-sm font-semibold">{o.kitchen_status === 'delivered' ? 'Handed to customer' : 'Left with security guard'}</p>
+                      <p className="mt-2 text-sm font-semibold">{o.kitchen_status === 'delivered' ? 'Handed to customer' : 'Left at the gate'}</p>
                     ) : (
                       <>
                         {!packed && <p className="mt-2 rounded-lg bg-amber-50 px-3 py-1.5 text-sm text-amber-900">Kitchen has not marked this packed yet.</p>}
                         <a href={`tel:+91${o.phone}`} className="mt-3 block rounded-lg border border-neutral-300 px-4 py-3 text-center text-base font-semibold">Call {o.phone}</a>
                         <div className="mt-2 grid grid-cols-2 gap-2">
                           <button disabled={busyId === o.id} onClick={() => mark(o, 'delivered')} className="rounded-lg bg-green-700 px-3 py-3 text-base font-bold text-white disabled:opacity-50">Handed over</button>
-                          <button disabled={busyId === o.id} onClick={() => mark(o, 'left_with_guard')} className="rounded-lg bg-neutral-800 px-3 py-3 text-base font-bold text-white disabled:opacity-50">Left with guard</button>
+                          <button disabled={busyId === o.id} onClick={() => mark(o, 'left_with_guard')} className="rounded-lg bg-neutral-800 px-3 py-3 text-base font-bold text-white disabled:opacity-50">Left at gate</button>
                         </div>
                       </>
                     )}

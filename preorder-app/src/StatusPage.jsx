@@ -9,7 +9,7 @@ const PROGRESS = {
   accepted: 'The kitchen is preparing your order.',
   ready: 'Packed and ready. It leaves with our rider for your gate.',
   delivered: 'Delivered. Enjoy your meal.',
-  left_with_guard: 'You were not at the gate, so we left your order with the campus security guard there.',
+  left_with_guard: 'You were not at the gate, so our rider left your order at the gate.',
 };
 
 export default function StatusPage() {

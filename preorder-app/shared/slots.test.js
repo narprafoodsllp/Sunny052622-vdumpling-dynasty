@@ -2,17 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { nextRuns, formatTime, todayIST } from './slots.js';
 
-// 17:59 IST on 9 Dec 2026 = 12:29 UTC
 const at = (istHHMM, day = '2026-12-09') => new Date(`${day}T${istHHMM}:00+05:30`);
 
 test('before every cut-off, all runs are today', () => {
-  const runs = nextRuns(at('17:59'));
+  const runs = nextRuns(at('17:44'));
   assert.deepEqual(runs.map((r) => r.serviceDate), ['2026-12-09', '2026-12-09', '2026-12-09']);
-  assert.deepEqual(runs.map((r) => r.cutoff), ['18:00', '18:30', '19:00']);
+  assert.deepEqual(runs.map((r) => r.cutoff), ['17:45', '18:15', '18:45']);
 });
 
 test('at the cut-off minute the run rolls to tomorrow', () => {
-  const runs = nextRuns(at('18:00'));
+  const runs = nextRuns(at('17:45'));
   assert.equal(runs[0].serviceDate, '2026-12-10');
   assert.equal(runs[1].serviceDate, '2026-12-09');
 });

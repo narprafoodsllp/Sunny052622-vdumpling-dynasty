@@ -214,7 +214,7 @@ export default function KitchenPage() {
                   {r.orders.map((o) => {
                     const isOpen = openId === o.id;
                     const badge = { new: 'bg-brand text-white', accepted: 'bg-amber-100 text-amber-900', ready: 'bg-green-100 text-green-900', delivered: 'bg-neutral-200 text-neutral-700', left_with_guard: 'bg-purple-100 text-purple-900' }[o.kitchen_status];
-                    const label = { new: 'NEW', accepted: 'Cooking', ready: 'Ready', delivered: 'Delivered', left_with_guard: 'With guard' }[o.kitchen_status];
+                    const label = { new: 'NEW', accepted: 'Cooking', ready: 'Ready', delivered: 'Delivered', left_with_guard: 'Left at gate' }[o.kitchen_status];
                     return (
                       <li key={o.id} className={`rounded-lg border p-3 text-sm ${o.kitchen_status === 'new' ? 'border-brand bg-red-50' : 'border-neutral-200 bg-neutral-50'}`}>
                         <button onClick={() => setOpenId(isOpen ? '' : o.id)} aria-expanded={isOpen} className="flex w-full items-center justify-between gap-3 text-left">

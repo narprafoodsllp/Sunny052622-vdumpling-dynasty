@@ -7,7 +7,7 @@ export function TermsList({ className = '' }) {
     <ul className={`space-y-2 ${className}`}>
       <li><strong>No cancellation or refund after you pay.</strong> If we cannot deliver your order, we refund you in full.</li>
       <li><strong>Be at the gate at the delivery time.</strong> Our rider waits {WAIT_MINUTES} minutes and calls your number.</li>
-      <li><strong>If you are not there,</strong> we leave your order with the campus security guard at the gate.</li>
+      <li><strong>If you are not there,</strong> we leave your order at the gate. We cannot be responsible for it after that.</li>
       <li>This is a new service and we are still testing it. Thank you for trying it with us.</li>
     </ul>
   );
