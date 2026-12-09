@@ -24,7 +24,7 @@ export const DROPS = [
 export const ORDER_OPENS = '12:00';
 
 // Orders for a run close this many minutes before the rider reaches the gate.
-export const CUTOFF_MINUTES = 45;
+export const CUTOFF_MINUTES = 60;
 
 // Smallest order we deliver, in rupees, before GST. Delivery itself is free.
 export const MIN_ORDER = 250;
