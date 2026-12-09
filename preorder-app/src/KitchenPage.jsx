@@ -11,7 +11,7 @@ const RING_MS = 4000;
 // A two-tone "tring tring" made in the browser, so no sound file is needed.
 function ring(ctx) {
   const now = ctx.currentTime;
-  [0, 0.45].forEach((start) => {
+  [0, 0.45, 0.9].forEach((start) => {
     [880, 1100].forEach((freq, i) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -19,7 +19,7 @@ function ring(ctx) {
       osc.frequency.value = freq;
       const t = now + start + i * 0.12;
       gain.gain.setValueAtTime(0.0001, t);
-      gain.gain.exponentialRampToValueAtTime(0.4, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.9, t + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
       osc.connect(gain).connect(ctx.destination);
       osc.start(t);
@@ -109,13 +109,31 @@ export default function KitchenPage() {
     } catch (e) { setError(e.message); }
   }
 
-  // Keep ringing while any paid order has not been accepted.
+  // Keep ringing while any paid order has not been accepted. Browsers can
+  // silently put the sound to sleep, so wake it before every ring, and if it
+  // will not wake, fall back to the "switch on the bell" screen.
   useEffect(() => {
     if (!soundOn || waiting === 0 || !audio.current) return undefined;
-    ring(audio.current);
-    const t = setInterval(() => ring(audio.current), RING_MS);
+    const play = async () => {
+      const ctx = audio.current;
+      try { if (ctx.state !== 'running') await ctx.resume(); } catch { /* handled below */ }
+      if (ctx.state === 'running') ring(ctx); else setSoundOn(false);
+    };
+    play();
+    const t = setInterval(play, RING_MS);
     return () => clearInterval(t);
   }, [soundOn, waiting]);
+
+  // Show the waiting count in the tab title, and raise a desktop notification
+  // when a new order arrives, in case this window is behind another one.
+  const lastWaiting = useRef(0);
+  useEffect(() => {
+    document.title = waiting > 0 ? `(${waiting}) NEW ORDER · VDD kitchen` : 'VDD kitchen';
+    if (waiting > lastWaiting.current && 'Notification' in window && Notification.permission === 'granted') {
+      try { new Notification('New pre-order', { body: `${waiting} waiting to be accepted`, requireInteraction: true, tag: 'vdd-new-order' }); } catch { /* not supported here */ }
+    }
+    lastWaiting.current = waiting;
+  }, [waiting]);
 
   // Tablets only allow sound after a tap, so staff switch it on once per shift.
   function startSound() {
@@ -125,6 +143,7 @@ export default function KitchenPage() {
     audio.current.resume();
     ring(audio.current);
     setSoundOn(true);
+    if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
   }
 
   async function setSoldOut(id, out) {
@@ -186,11 +205,16 @@ export default function KitchenPage() {
         </div>
 
         {!soundOn ? (
-          <button onClick={startSound} className="mt-4 w-full rounded-xl bg-amber-400 px-4 py-4 text-lg font-bold text-ink">
-            Tap here to switch on the new-order bell
-          </button>
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-6" role="dialog" aria-modal="true" aria-labelledby="bell-title">
+            <div className="w-full max-w-md rounded-2xl bg-white p-6 text-center">
+              <h2 id="bell-title" className="text-2xl font-extrabold text-brand">The order bell is OFF</h2>
+              <p className="mt-2 text-base">{waiting > 0 ? `${waiting} new ${waiting === 1 ? 'order is' : 'orders are'} waiting right now. ` : ''}You will not hear new orders until you switch it on. Do this every time this page is opened or refreshed.</p>
+              <button autoFocus onClick={startSound} className="mt-5 w-full rounded-xl bg-amber-400 px-4 py-5 text-xl font-extrabold text-ink">Switch on the bell</button>
+              <p className="mt-3 text-sm text-neutral-600">You should hear a test ring. If you do not, turn up the volume.</p>
+            </div>
+          </div>
         ) : (
-          <p className="mt-4 rounded-xl bg-green-50 px-4 py-2 text-sm text-green-900">Bell is on. Keep this screen open and the tablet volume up.</p>
+          <p className="mt-4 rounded-xl bg-green-50 px-4 py-2 text-sm text-green-900">Bell is on. Keep this window open and on top, with the volume up.</p>
         )}
         <div className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-2 text-sm ${data.paused ? 'bg-amber-100 text-amber-950' : 'bg-neutral-100'}`}>
           <span className="font-semibold">{data.paused ? 'New orders are STOPPED. Customers cannot order.' : 'Taking new orders.'}</span>
