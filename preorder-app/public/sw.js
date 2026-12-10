@@ -22,3 +22,21 @@ self.addEventListener('fetch', (e) => {
       .catch(() => caches.match(e.request).then((r) => r || caches.match('/')))
   );
 });
+
+// Order alerts for staff devices: shown even when the browser is in the background.
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { /* plain text or empty */ }
+  e.waitUntil(self.registration.showNotification(d.title || 'New pre-order', {
+    body: d.body || 'Open the kitchen screen.', tag: d.tag || 'vdd-new-order', renotify: true, requireInteraction: true,
+    vibrate: [400, 150, 400, 150, 800], icon: '/logo.png', badge: '/logo.png', data: { url: d.url || '/kitchen' },
+  }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = e.notification.data?.url || '/kitchen';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    const open = list.find((c) => new URL(c.url).pathname === '/kitchen');
+    return open ? open.focus() : self.clients.openWindow(url);
+  }));
+});

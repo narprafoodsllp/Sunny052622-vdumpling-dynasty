@@ -4,6 +4,7 @@ import { MENU_ITEMS, MENU_CATEGORIES, CATEGORY_LABELS } from '../shared/menuData
 import { billFor } from '../shared/bill.js';
 import { formatTime } from '../shared/slots.js';
 import { rupee, money, api } from './lib.js';
+import { keyBytes } from './vapid.js';
 
 const POLL_MS = 10000;
 const RING_MS = 4000;
@@ -93,8 +94,55 @@ export default function KitchenPage() {
   useEffect(() => {
     load();
     const t = setInterval(load, POLL_MS);
-    return () => clearInterval(t);
+    // Browsers pause this page in the background, so catch up the moment it is seen again.
+    const seen = () => { if (!document.hidden) load(); };
+    document.addEventListener('visibilitychange', seen);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', seen); };
   }, [load]);
+
+  // Keep the screen from sleeping while this page is in front.
+  useEffect(() => {
+    let lock = null;
+    const hold = async () => { try { if (!document.hidden && navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); } catch { /* not allowed right now */ } };
+    hold();
+    document.addEventListener('visibilitychange', hold);
+    return () => { document.removeEventListener('visibilitychange', hold); try { lock?.release(); } catch { /* already released */ } };
+  }, []);
+
+  // Order alerts that reach this device even when the browser is in the background.
+  const canPush = typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof window !== 'undefined' && 'PushManager' in window && 'Notification' in window;
+  const [alerts, setAlerts] = useState('unknown'); // unknown | off | on | blocked
+  useEffect(() => {
+    if (!canPush) return;
+    if (Notification.permission === 'denied') { setAlerts('blocked'); return; }
+    // If the browser does not answer quickly, still offer the button.
+    const t = setTimeout(() => setAlerts((a) => (a === 'unknown' ? 'off' : a)), 3000);
+    navigator.serviceWorker.ready.then((reg) => reg.pushManager.getSubscription()).then((sub) => setAlerts(sub ? 'on' : 'off')).catch(() => setAlerts('off'));
+    return () => clearTimeout(t);
+  }, [canPush]);
+
+  async function turnOnAlerts() {
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') { setAlerts('blocked'); return; }
+      const reg = await navigator.serviceWorker.ready;
+      const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(data.pushKey) }));
+      await api(`/api/kitchen?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ push: sub.toJSON() }) });
+      setAlerts('on');
+    } catch (e) { setError(`Could not turn on order alerts: ${e.message}`); }
+  }
+
+  async function turnOffAlerts() {
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (sub) {
+        await api(`/api/kitchen?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pushOff: sub.endpoint }) });
+        await sub.unsubscribe();
+      }
+      setAlerts('off');
+    } catch (e) { setError(e.message); }
+  }
 
   const waiting = data ? data.runs.flatMap((r) => r.orders).filter((o) => o.kitchen_status === 'new').length : 0;
 
@@ -205,7 +253,21 @@ export default function KitchenPage() {
             </div>
           </div>
         ) : (
-          <p className="mt-4 rounded-xl bg-green-50 px-4 py-2 text-sm text-green-900">Bell is on. Keep this window open and on top, with the volume up.</p>
+          <p className="mt-4 rounded-xl bg-green-50 px-4 py-2 text-sm text-green-900">Bell is on. It rings only while this page is in front, with the volume up.</p>
+        )}
+        {data.pushKey && canPush && alerts !== 'unknown' && (
+          <div className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-2 text-sm ${alerts === 'on' ? 'bg-green-50 text-green-900' : 'bg-amber-100 text-amber-950'}`}>
+            <span className="font-semibold">
+              {alerts === 'on' && 'Order alerts are ON for this device, even when this page is in the background.'}
+              {alerts === 'off' && 'Order alerts are OFF for this device. If you open another app, you will miss new orders.'}
+              {alerts === 'blocked' && 'Notifications are blocked for this site. Allow them in the browser settings, then reload.'}
+            </span>
+            {alerts === 'off' && <button onClick={turnOnAlerts} className="rounded-lg bg-brand px-3 py-1.5 font-semibold text-white">Turn on order alerts</button>}
+            {alerts === 'on' && <button onClick={turnOffAlerts} className="rounded-lg border border-neutral-400 bg-white px-3 py-1.5 font-semibold">Turn off</button>}
+          </div>
+        )}
+        {data.pushKey && !canPush && (
+          <p className="mt-3 rounded-xl bg-amber-100 px-4 py-2 text-sm text-amber-950">This browser cannot show order alerts in the background. On an iPhone or iPad, add this page to the Home Screen first.</p>
         )}
         <div className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl px-4 py-2 text-sm ${data.paused ? 'bg-amber-100 text-amber-950' : 'bg-neutral-100'}`}>
           <span className="font-semibold">{data.paused ? 'New orders are STOPPED. Customers cannot order.' : 'Taking new orders.'}</span>

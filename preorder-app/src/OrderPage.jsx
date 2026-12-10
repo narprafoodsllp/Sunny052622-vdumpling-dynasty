@@ -306,7 +306,6 @@ export default function OrderPage() {
                 <input type="checkbox" required checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#DC143C]" />
                 I have read this and agree. I will collect my order at {run.point} at {formatTime(run.time)}.
               </label>
-              <p className="mt-2 text-xs text-neutral-600">We will send an order update to this mobile number on WhatsApp.</p>
             </div>
 
             {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}

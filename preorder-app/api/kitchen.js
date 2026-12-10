@@ -4,6 +4,7 @@ import { todayIST } from '../shared/slots.js';
 import { paidOrdersFor, setKitchenStatus, KITCHEN_STEPS, getSetting, setSetting } from './_store.js';
 import { fail, baseUrl } from './_lib.js';
 import { notifyAccepted } from './_notify.js';
+import { pushPublicKey, addDevice, removeDevice } from './_push.js';
 
 function keyOk(given) {
   const want = process.env.KITCHEN_KEY || '';
@@ -30,6 +31,10 @@ export default async function handler(req, res) {
         await setSetting('soldOut', now);
         return res.status(200).json({ ok: true, soldOut: now });
       }
+      if (req.body?.push) {
+        return (await addDevice(req.body.push)) ? res.status(200).json({ ok: true }) : res.status(400).json({ error: 'Bad request.' });
+      }
+      if (typeof req.body?.pushOff === 'string') { await removeDevice(req.body.pushOff); return res.status(200).json({ ok: true }); }
       const { id, status } = req.body || {};
       if (typeof id !== 'string' || !KITCHEN_STEPS.includes(status)) return res.status(400).json({ error: 'Bad request.' });
       const done = await setKitchenStatus(id, status);
@@ -48,7 +53,7 @@ export default async function handler(req, res) {
       return { ...d, orders: mine, totals: [...totals].map(([name, qty]) => ({ name, qty })).sort((a, b) => b.qty - a.qty),
                amount: mine.reduce((s, o) => s + Number(o.amount), 0) };
     });
-    return res.status(200).json({ date, today: todayIST(), paused: (await getSetting('paused', false)) === true, soldOut: await getSetting('soldOut', []), runs });
+    return res.status(200).json({ date, today: todayIST(), paused: (await getSetting('paused', false)) === true, soldOut: await getSetting('soldOut', []), pushKey: pushPublicKey(), runs });
   } catch (err) {
     return fail(res, err);
   }
