@@ -73,9 +73,8 @@ function Slip({ order, run, date }) {
   );
 }
 
-// Staff screen: open /kitchen?key=... on the outlet tablet and keep it open.
+// Kitchen and billing screen, shown inside the staff app.
 export default function KitchenPage() {
-  const key = new URLSearchParams(window.location.search).get('key') || '';
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [soundOn, setSoundOn] = useState(false);
@@ -86,10 +85,10 @@ export default function KitchenPage() {
   const audio = useRef(null);
 
   const load = useCallback(() => {
-    api(`/api/kitchen?key=${encodeURIComponent(key)}`)
+    api(`/api/kitchen`)
       .then((d) => { setData(d); setError(''); })
       .catch((e) => setError(e.message));
-  }, [key]);
+  }, []);
 
   useEffect(() => {
     load();
@@ -127,7 +126,7 @@ export default function KitchenPage() {
       if (permission !== 'granted') { setAlerts('blocked'); return; }
       const reg = await navigator.serviceWorker.ready;
       const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(data.pushKey) }));
-      await api(`/api/kitchen?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ push: sub.toJSON() }) });
+      await api(`/api/kitchen`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ push: sub.toJSON() }) });
       setAlerts('on');
     } catch (e) { setError(`Could not turn on order alerts: ${e.message}`); }
   }
@@ -137,7 +136,7 @@ export default function KitchenPage() {
       const reg = await navigator.serviceWorker.ready;
       const sub = await reg.pushManager.getSubscription();
       if (sub) {
-        await api(`/api/kitchen?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pushOff: sub.endpoint }) });
+        await api(`/api/kitchen`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pushOff: sub.endpoint }) });
         await sub.unsubscribe();
       }
       setAlerts('off');
@@ -148,7 +147,7 @@ export default function KitchenPage() {
 
   async function setPaused(paused) {
     try {
-      await api(`/api/kitchen?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ paused }) });
+      await api(`/api/kitchen`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ paused }) });
       load();
     } catch (e) { setError(e.message); }
   }
@@ -192,14 +191,14 @@ export default function KitchenPage() {
 
   async function setSoldOut(id, out) {
     try {
-      await api(`/api/kitchen?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ soldOut: { id, out } }) });
+      await api(`/api/kitchen`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ soldOut: { id, out } }) });
       load();
     } catch (e) { setError(e.message); }
   }
 
   async function move(order, status) {
     try {
-      await api(`/api/kitchen?key=${encodeURIComponent(key)}`, {
+      await api(`/api/kitchen`, {
         method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: order.id, status }),
       });
       load();
@@ -312,7 +311,6 @@ export default function KitchenPage() {
             </div>
           )}
         </div>
-        <p className="mt-2 text-sm text-neutral-600">Rider's phone: open <span className="font-mono">/rider?key=…</span> with the same key to mark orders delivered.</p>
         {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
         {waiting > 0 && (
           <p role="status" className="mt-3 rounded-xl bg-brand px-4 py-3 text-lg font-bold text-white">

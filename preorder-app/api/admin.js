@@ -1,27 +1,24 @@
-import { timingSafeEqual } from 'node:crypto';
 import { getSetting, setSetting } from './_store.js';
 import { cleanCoupon, normaliseCode } from '../shared/coupon.js';
 import { fail } from './_lib.js';
+import { requireStaff } from './_auth.js';
+import { audit } from './_staffStore.js';
 
-// Owner only (ADMIN_KEY, different from the staff kitchen key): coupon codes.
-function keyOk(given) {
-  const want = process.env.ADMIN_KEY || '';
-  const a = Buffer.from(String(given || '')), b = Buffer.from(want);
-  return want.length >= 10 && a.length === b.length && timingSafeEqual(a, b);
-}
-
+// Owners only: coupon codes.
 export default async function handler(req, res) {
   try {
-    if (!keyOk(req.query?.key)) return res.status(401).json({ error: 'Wrong admin key.' });
-    res.setHeader('cache-control', 'no-store');
+    const me = await requireStaff(req, res, 'coupons');
+    if (!me) return undefined;
     let coupons = await getSetting('coupons', []);
     if (req.method === 'POST') {
       if (req.body?.remove) {
         coupons = coupons.filter((c) => c.code !== normaliseCode(req.body.remove));
+        await audit(me, 'coupon removed', { code: normaliseCode(req.body.remove) });
       } else {
         const { coupon, error } = cleanCoupon(req.body?.coupon);
         if (error) return res.status(400).json({ error });
         coupons = [...coupons.filter((c) => c.code !== coupon.code), coupon];
+        await audit(me, 'coupon saved', { code: coupon.code });
       }
       await setSetting('coupons', coupons);
     }

@@ -14,7 +14,7 @@ University to pre-order, pay online through Cashfree, and collect at the campus 
 - The server re-prices every order from item ids. The browser cannot change the amount.
 - An order is marked paid only after the server asks Cashfree for its status.
 - Menu prices exclude GST. The bill adds 5% (CGST 2.5% + SGST 2.5%) and rounds to the nearest rupee.
-- Staff keep `/kitchen?key=<KITCHEN_KEY>` open on the tablet. A bell rings until each new paid
+- Staff sign in at `/staff` and keep it open on the tablet. A bell rings until each new paid
   order is accepted; "Mark ready and print" prints a KOT and a customer bill sized for an 80 mm printer.
 
 ## Screens
@@ -23,9 +23,7 @@ University to pre-order, pay online through Cashfree, and collect at the campus 
 |---|---|---|
 | `/` | Customer | Choose campus, choose food, pay |
 | `/status?order_id=…` | Customer | Confirmation after payment |
-| `/kitchen?key=…` | Staff | Paid orders for today, bell, accept, ready, print, stop/start ordering |
-| `/admin?key=…` | Owner | Coupon codes (uses `ADMIN_KEY`) |
-| `/rider?key=…` | Rider | Mark each order handed over or left at the gate |
+| `/staff` | Everyone who works here | Sign in with mobile number and PIN. Kitchen / biller: orders, bell, accept, ready, print, stop ordering, sold out. Rider: deliveries. Manager: both. Owner: all of it, plus coupons, team and the action log |
 
 ## Run locally
 
@@ -69,3 +67,15 @@ npm test          # cut-off logic tests
 
 - Refunds and cancellations (handled by hand from the Cashfree dashboard for now).
 - Sending orders into Petpooja automatically; staff key them in from the kitchen screen.
+
+## Staff sign-in and security
+
+- One address, `/staff`. Each person signs in with their mobile number and a 6-digit PIN they choose.
+  An owner adds people on the Team tab and gives each a one-time setup code (valid 24 hours).
+- PINs and setup codes are stored only as salted scrypt hashes. Five wrong tries lock the account for 15 minutes.
+- The sign-in is a random token in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie; the database keeps only its
+  SHA-256. Kitchen and rider sign-ins last 16 hours, owner and manager 7 days.
+- Every staff request is checked on the server against the role table in `shared/roles.js`, and changes are
+  refused unless they come from this site's own pages.
+- Removing a person signs them out everywhere at once. Every action is written to `audit_log` with the name and time.
+- `ADMIN_KEY` is used once, to add the first owner while the staff list is empty. `KITCHEN_KEY` is no longer used.

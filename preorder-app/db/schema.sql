@@ -28,3 +28,33 @@ create table if not exists settings (
 -- Added with coupon codes.
 alter table orders add column if not exists coupon_code text;
 alter table orders add column if not exists discount integer not null default 0;
+
+-- Added with staff logins and roles.
+create table if not exists staff (
+  id            serial primary key,
+  name          text        not null,
+  phone         text        not null unique,             -- 10-digit mobile
+  role          text        not null check (role in ('owner', 'manager', 'kitchen', 'rider')),
+  pin_hash      text,                                    -- scrypt; null until the person sets a PIN
+  setup_hash    text,                                    -- one-time setup code, scrypt
+  setup_expires timestamptz,
+  active        boolean     not null default true,
+  failed        integer     not null default 0,          -- wrong tries in a row
+  locked_until  timestamptz,
+  created_at    timestamptz not null default now()
+);
+create table if not exists staff_sessions (
+  token_hash text primary key,                           -- sha-256 of the cookie value
+  staff_id   integer     not null references staff (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null
+);
+create table if not exists audit_log (
+  id         bigserial primary key,
+  at         timestamptz not null default now(),
+  staff_id   integer,
+  staff_name text        not null,
+  action     text        not null,
+  detail     jsonb       not null default '{}'::jsonb
+);
+create index if not exists audit_log_at_idx on audit_log (at desc);

@@ -35,7 +35,7 @@ export async function sendToAll(message) {
     vapidDetails: { subject: env.VAPID_SUBJECT || env.PUBLIC_BASE_URL || 'https://order.narprafoods.com', publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY },
     TTL: 600, urgency: 'high', timeout: 4000,
   };
-  const body = JSON.stringify({ ...message, url: `/kitchen?key=${encodeURIComponent(env.KITCHEN_KEY || '')}` });
+  const body = JSON.stringify({ ...message, url: '/staff' });
   const gone = [];
   let sent = 0;
   await Promise.all(list.map(async (sub) => {
