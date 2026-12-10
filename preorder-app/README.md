@@ -84,3 +84,17 @@ npm test          # cut-off logic tests
   Website items that were never edited still follow the website menu at each deploy.
 - Removing a person signs them out everywhere at once. Every action is written to `audit_log` with the name and time.
 - `ADMIN_KEY` is used once, to add the first owner while the staff list is empty. `KITCHEN_KEY` is no longer used.
+
+## Security hardening (after the December 2026 test)
+
+- On the live site the app refuses orders if the Cashfree keys or the database are missing. Demo mode works only off-production.
+- Request limits, counted in the `rate_limits` table: 6 orders per mobile number per 30 minutes, 60 orders and 30 coupon checks
+  per network address per 10 minutes, 900 order look-ups per address per 5 minutes, 40 sign-in tries per address per 15 minutes.
+- Sign-in lockout is per mobile number and address (5 wrong tries, 15 minutes), with a cap of 30 per number, and answers are the
+  same whether or not the number belongs to staff.
+- Order numbers end in 12 characters from a cryptographic source.
+- `vercel.json` sends Content-Security-Policy, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy and HSTS.
+- CSV exports prefix formula-like cells; alert registration accepts only known push services; settings are saved with a
+  version check so simultaneous edits are not lost; payment return links only use this site's own addresses.
+- Accepted risk: coupons are once per mobile number without OTP, so keep coupon values small. A run can exceed
+  `MAX_ORDERS_PER_RUN` by a few if several customers pay at the same moment.

@@ -1,11 +1,18 @@
 import { timingSafeEqual } from 'node:crypto';
 import { cleanPhone, validPhone, pinProblem } from '../shared/roles.js';
-import { listStaff, staffByPhone, addStaff, setPin, recordFail, clearFails, createSession, endSession, sessionStaff, audit } from './_staffStore.js';
+import { listStaff, staffByPhone, addStaff, setPin, createSession, endSession, sessionStaff, audit } from './_staffStore.js';
 import { hashSecret, verifySecret, newSetupCode, newSessionCookie, clearCookie, cookieToken, tokenHash, sameOrigin } from './_auth.js';
-import { fail } from './_lib.js';
+import { fail, limit, callerIp, TooMany } from './_lib.js';
+import { hit, hitsSoFar, clearHits } from './_store.js';
 
 const WRONG = 'Wrong mobile number or PIN.';
-const locked = (s) => s.locked_until && new Date(s.locked_until) > new Date();
+const WRONG_CODE = 'Wrong or expired setup code. Ask an owner for a new one.';
+// Wrong tries are counted per mobile number and device address, so a stranger
+// guessing from elsewhere cannot lock a real person out, and every number,
+// staff or not, gets the same answers. A second, higher count per number
+// stops guessing spread over many addresses.
+const WINDOW = 900;
+const LOCKED = 'Too many wrong tries. Please try again in 15 minutes.';
 
 function adminKeyOk(given) {
   const want = process.env.ADMIN_KEY || '';
@@ -37,6 +44,7 @@ export default async function handler(req, res) {
     // Only while nobody exists yet: the admin key creates the first owner.
     if (action === 'firstowner') {
       if ((await listStaff()).length > 0) return res.status(403).json({ error: 'Setup is already done. Ask an owner to add you.' });
+      await limit(`firstowner:ip:${callerIp(req)}`, 10, WINDOW);
       if (!adminKeyOk(req.body?.adminKey)) return res.status(401).json({ error: 'Wrong admin key.' });
       const name = String(req.body?.name || '').trim().slice(0, 60);
       if (!name || !validPhone(phone)) return res.status(400).json({ error: 'Enter your name and a 10-digit mobile number.' });
@@ -46,23 +54,28 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, setupCode: code });
     }
 
+    if (action !== 'setpin' && action !== 'login') return res.status(400).json({ error: 'Bad request.' });
+    const ip = callerIp(req);
+    await limit(`signin:ip:${ip}`, 40, WINDOW);
+    const pairKey = `signin:pair:${phone.slice(0, 12)}:${ip}`;
+    const numberKey = `signin:number:${phone.slice(0, 12)}`;
+    if ((await hitsSoFar(pairKey)) >= 5 || (await hitsSoFar(numberKey)) >= 30) throw new TooMany(LOCKED);
+    const wrong = async (message) => { await hit(pairKey, WINDOW); await hit(numberKey, WINDOW); return res.status(401).json({ error: message }); };
+
     const s = validPhone(phone) ? await staffByPhone(phone) : null;
-    if (!s || !s.active) { await hashSecret('000000'); return res.status(401).json({ error: WRONG }); } // same effort either way
-    if (locked(s)) return res.status(429).json({ error: 'Too many wrong tries. Try again in 15 minutes, or ask an owner for a new setup code.' });
+    if (!s || !s.active) { await hashSecret('000000'); return wrong(action === 'setpin' ? WRONG_CODE : WRONG); } // same effort and same answers either way
 
     if (action === 'setpin') {
       const okCode = s.setup_hash && s.setup_expires && new Date(s.setup_expires) > new Date() && await verifySecret(req.body?.code, s.setup_hash);
-      if (!okCode) { await recordFail(s.id); return res.status(401).json({ error: 'Wrong or expired setup code. Ask an owner for a new one.' }); }
+      if (!okCode) return wrong(WRONG_CODE);
       const problem = pinProblem(req.body?.pin);
       if (problem) return res.status(400).json({ error: problem });
       await setPin(s.id, await hashSecret(req.body.pin));
       await audit(s, 'PIN set');
     } else if (action === 'login') {
-      if (!(await verifySecret(req.body?.pin, s.pin_hash))) { await recordFail(s.id); await audit(s, 'wrong PIN'); return res.status(401).json({ error: WRONG }); }
-      await clearFails(s.id);
-    } else {
-      return res.status(400).json({ error: 'Bad request.' });
+      if (!(await verifySecret(req.body?.pin, s.pin_hash))) { await audit(s, 'wrong PIN', { from: ip }); return wrong(WRONG); }
     }
+    await clearHits(pairKey);
 
     const session = newSessionCookie(s.role);
     await createSession(tokenHash(session.token), s.id, session.expiresAt);

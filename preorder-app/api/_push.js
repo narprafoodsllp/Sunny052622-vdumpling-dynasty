@@ -4,32 +4,35 @@
 import webpush from 'web-push';
 import { DROPS } from '../shared/config.js';
 import { formatTime } from '../shared/slots.js';
-import { getSetting, setSetting } from './_store.js';
+import { getSetting, updateSetting } from './_store.js';
 
 const env = process.env;
 export const pushOn = () => Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY);
 export const pushPublicKey = () => (pushOn() ? env.VAPID_PUBLIC_KEY : '');
 const MAX_DEVICES = 20;
 
-const validSub = (s) => s && typeof s.endpoint === 'string' && /^https:\/\//.test(s.endpoint) && s.endpoint.length < 1000
+// Only the alert services that browsers and phones really use.
+const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|android\.googleapis\.com|push\.apple\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/i;
+export function knownPushService(endpoint) {
+  try { const u = new URL(endpoint); return u.protocol === 'https:' && !u.port && !u.username && PUSH_HOSTS.test(u.hostname); } catch { return false; }
+}
+const validSub = (s) => s && typeof s.endpoint === 'string' && s.endpoint.length < 1000 && knownPushService(s.endpoint)
   && typeof s.keys?.p256dh === 'string' && typeof s.keys?.auth === 'string';
 
 export async function addDevice(sub) {
   if (!validSub(sub)) return false;
-  const list = (await getSetting('pushSubs', [])).filter((x) => x.endpoint !== sub.endpoint);
-  list.push({ endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth }, at: new Date().toISOString() });
-  await setSetting('pushSubs', list.slice(-MAX_DEVICES));
+  await updateSetting('pushSubs', [], (list) => [...list.filter((x) => x.endpoint !== sub.endpoint),
+    { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth }, at: new Date().toISOString() }].slice(-MAX_DEVICES));
   return true;
 }
 
 export async function removeDevice(endpoint) {
-  const list = await getSetting('pushSubs', []);
-  await setSetting('pushSubs', list.filter((x) => x.endpoint !== endpoint));
+  await updateSetting('pushSubs', [], (list) => list.filter((x) => x.endpoint !== endpoint));
 }
 
 export async function sendToAll(message) {
   if (!pushOn()) return 0;
-  const list = await getSetting('pushSubs', []);
+  const list = (await getSetting('pushSubs', [])).filter((x) => knownPushService(x.endpoint));
   if (!list.length) return 0;
   const options = {
     vapidDetails: { subject: env.VAPID_SUBJECT || env.PUBLIC_BASE_URL || 'https://order.narprafoods.com', publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY },
@@ -46,7 +49,7 @@ export async function sendToAll(message) {
       else console.error('push failed', err?.statusCode, err?.message);
     }
   }));
-  if (gone.length) await setSetting('pushSubs', (await getSetting('pushSubs', [])).filter((x) => !gone.includes(x.endpoint)));
+  if (gone.length) await updateSetting('pushSubs', [], (now) => now.filter((x) => !gone.includes(x.endpoint)));
   return sent;
 }
 

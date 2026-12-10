@@ -1,10 +1,11 @@
-import { couponFor, menuNow, fail, BadRequest } from './_lib.js';
+import { couponFor, menuNow, fail, BadRequest, limit, callerIp } from './_lib.js';
 
 // Public: tells the customer what a code would take off their cart.
 // The real decision is made again when the order is placed.
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   try {
+    await limit(`coupon:ip:${callerIp(req)}`, 30, 600);
     if (!Array.isArray(req.body?.items)) throw new BadRequest('Your cart is empty.');
     const menu = (await menuNow()).items;
     const items = req.body.items.slice(0, 60).map((it) => {

@@ -1,4 +1,4 @@
-import { getSetting, setSetting } from './_store.js';
+import { getSetting, updateSetting } from './_store.js';
 import { cleanCoupon, normaliseCode } from '../shared/coupon.js';
 import { fail } from './_lib.js';
 import { requireStaff } from './_auth.js';
@@ -12,15 +12,14 @@ export default async function handler(req, res) {
     let coupons = await getSetting('coupons', []);
     if (req.method === 'POST') {
       if (req.body?.remove) {
-        coupons = coupons.filter((c) => c.code !== normaliseCode(req.body.remove));
+        coupons = await updateSetting('coupons', [], (list) => list.filter((c) => c.code !== normaliseCode(req.body.remove)));
         await audit(me, 'coupon removed', { code: normaliseCode(req.body.remove) });
       } else {
         const { coupon, error } = cleanCoupon(req.body?.coupon);
         if (error) return res.status(400).json({ error });
-        coupons = [...coupons.filter((c) => c.code !== coupon.code), coupon];
+        coupons = await updateSetting('coupons', [], (list) => [...list.filter((c) => c.code !== coupon.code), coupon]);
         await audit(me, 'coupon saved', { code: coupon.code });
       }
-      await setSetting('coupons', coupons);
     }
     return res.status(200).json({ coupons });
   } catch (err) {

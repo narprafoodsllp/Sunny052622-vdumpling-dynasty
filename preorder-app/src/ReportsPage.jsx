@@ -15,8 +15,9 @@ function Tile({ label, value, note }) {
   );
 }
 
-function csvFor(report) {
-  const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+export function csvFor(report) {
+  // A cell that begins like a formula is prefixed so a spreadsheet shows it as text and never runs it.
+  const cell = (v) => { const s = String(v ?? ''); return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`; };
   const rows = [['Order', 'Campus', 'Customer', 'Mobile', 'Items', 'Item total', 'Discount', 'Coupon', 'Amount paid', 'Status']];
   for (const o of report.orders) {
     rows.push([o.id, DROPS.find((d) => d.id === o.drop_id)?.name || o.drop_id, o.name, o.phone, o.items.map((i) => `${i.qty} x ${i.name}`).join('; '), o.subtotal, o.discount, o.coupon_code, o.amount, STATUS[o.kitchen_status] || o.kitchen_status]);
