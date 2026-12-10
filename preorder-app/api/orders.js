@@ -1,4 +1,4 @@
-import { priceOrder, newOrderId, baseUrl, fail, shopState, couponFor, BadRequest } from './_lib.js';
+import { priceOrder, menuNow, newOrderId, baseUrl, fail, shopState, couponFor, BadRequest } from './_lib.js';
 import { billFor } from '../shared/bill.js';
 import { notifyPaid } from './_notify.js';
 import { insertOrder, setStatus } from './_store.js';
@@ -8,7 +8,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   try {
     if (req.body?.agreed !== true) throw new BadRequest('Please tick the box to confirm you have read the order terms.');
-    const order = priceOrder(req.body);
+    const order = priceOrder(req.body, new Date(), (await menuNow()).items);
     const shop = await shopState();
     if (shop.paused) throw new BadRequest('We are not taking pre-orders right now. Please check again later.');
     if (shop.full.includes(order.drop_id)) throw new BadRequest('That run is full for today. Please try again tomorrow.');

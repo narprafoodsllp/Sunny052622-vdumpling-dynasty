@@ -11,6 +11,7 @@ const CAN = {
   alerts: ['owner', 'manager', 'kitchen', 'rider'],
   reports: ['owner', 'manager'],
   coupons: ['owner'],
+  menu: ['owner'],
   staff: ['owner'],
 };
 export const can = (role, what) => Boolean(CAN[what]?.includes(role));

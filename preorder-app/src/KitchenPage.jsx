@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { OUTLET, GST_PERCENT, EXCLUDED_CATEGORIES } from '../shared/config.js';
-import { MENU_ITEMS, MENU_CATEGORIES, CATEGORY_LABELS } from '../shared/menuData.js';
+import { OUTLET, GST_PERCENT } from '../shared/config.js';
+import { menuFor } from '../shared/menu.js';
 import { billFor } from '../shared/bill.js';
 import { formatTime } from '../shared/slots.js';
 import { rupee, money, api } from './lib.js';
@@ -83,6 +83,9 @@ export default function KitchenPage() {
   const [stockOpen, setStockOpen] = useState(false);
   const [stockFind, setStockFind] = useState('');
   const audio = useRef(null);
+  // The current Jatni menu, for the sold-out list.
+  const [menu, setMenu] = useState(() => menuFor(null));
+  useEffect(() => { api('/api/shop').then((s) => s.menu && setMenu(s.menu)).catch(() => {}); }, [stockOpen]);
 
   const load = useCallback(() => {
     api(`/api/kitchen`)
@@ -285,12 +288,12 @@ export default function KitchenPage() {
                 <input value={stockFind} onChange={(e) => setStockFind(e.target.value)} className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2 text-base" />
               </label>
               <div className="mt-2 max-h-80 overflow-y-auto rounded-lg bg-white">
-                {MENU_CATEGORIES.filter((c) => !EXCLUDED_CATEGORIES.includes(c)).map((c) => {
-                  const rows = MENU_ITEMS.filter((m) => m.category === c && m.name.toLowerCase().includes(stockFind.trim().toLowerCase()));
+                {menu.categories.map(({ id: c, label }) => {
+                  const rows = menu.items.filter((m) => m.category === c && m.name.toLowerCase().includes(stockFind.trim().toLowerCase()));
                   if (rows.length === 0) return null;
                   return (
                     <div key={c}>
-                      <p className="bg-neutral-200 px-3 py-1 text-xs font-bold uppercase tracking-wide">{CATEGORY_LABELS[c] || c}</p>
+                      <p className="bg-neutral-200 px-3 py-1 text-xs font-bold uppercase tracking-wide">{label}</p>
                       {rows.map((m) => {
                         const out = data.soldOut.includes(m.id);
                         return (

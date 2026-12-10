@@ -79,5 +79,8 @@ npm test          # cut-off logic tests
   refused unless they come from this site's own pages.
 - Reports tab (owner and manager): a day-end report for any date (orders, items, GST, amount collected, CSV
   download, print) and 90-day trends. Paid orders are never deleted, so the history keeps growing.
+- Menu tab (owner): change a price, name or description, hide an item, add items and categories. Edits are
+  kept in the database (`settings.menuEdits`) and apply to this app only; the main website is not changed.
+  Website items that were never edited still follow the website menu at each deploy.
 - Removing a person signs them out everywhere at once. Every action is written to `audit_log` with the name and time.
 - `ADMIN_KEY` is used once, to add the first owner while the staff list is empty. `KITCHEN_KEY` is no longer used.

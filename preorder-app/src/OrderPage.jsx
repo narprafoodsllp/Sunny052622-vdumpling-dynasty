@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { MENU_ITEMS, MENU_CATEGORIES, CATEGORY_LABELS } from '../shared/menuData.js';
-import { OUTLET, MIN_ORDER, MAX_QTY, EXCLUDED_CATEGORIES, CUTOFF_MINUTES, GST_PERCENT, ORDER_OPENS } from '../shared/config.js';
+import { menuFor } from '../shared/menu.js';
+import { OUTLET, MIN_ORDER, MAX_QTY, CUTOFF_MINUTES, GST_PERCENT, ORDER_OPENS } from '../shared/config.js';
 import { billFor } from '../shared/bill.js';
 import { todayRuns, closedMessage, formatTime, todayIST } from '../shared/slots.js';
 import { rupee, money, api, saved } from './lib.js';
 import { TermsList, TermsPopup } from './Terms.jsx';
 
-const CATEGORIES = MENU_CATEGORIES.filter((c) => !EXCLUDED_CATEGORIES.includes(c) && MENU_ITEMS.some((m) => m.category === c));
+// Shown until the server sends the current Jatni menu (prices can be edited by the owner).
+const BUILT_IN = menuFor(null);
 
 function VegMark({ isVeg }) {
   const veg = isVeg === true;
@@ -39,7 +40,7 @@ function Stepper({ qty, onChange, name }) {
 export default function OrderPage() {
   const [runs, setRuns] = useState(() => todayRuns());
   const [dropId, setDropId] = useState(() => saved.get().dropId || '');
-  const [category, setCategory] = useState(CATEGORIES[0]);
+  const [pickedCategory, setCategory] = useState('');
   const [vegOnly, setVegOnly] = useState(false);
   const [cart, setCart] = useState({});
   const [checkout, setCheckout] = useState(false);
@@ -52,6 +53,8 @@ export default function OrderPage() {
   });
   const [showTerms, setShowTerms] = useState(true);
   const [shop, setShop] = useState({ paused: false, full: [], soldOut: [] });
+  const menu = shop.menu || BUILT_IN;
+  const category = menu.categories.some((c) => c.id === pickedCategory) ? pickedCategory : menu.categories[0]?.id;
   const [couponInput, setCouponInput] = useState('');
   const [coupon, setCoupon] = useState(null); // { code, discount }
   const [couponMsg, setCouponMsg] = useState('');
@@ -73,14 +76,14 @@ export default function OrderPage() {
   // If the cut-off passes while the review sheet is open, close it.
   useEffect(() => { if (checkout && !run) setCheckout(false); }, [checkout, run]);
   const lines = useMemo(
-    () => Object.entries(cart).map(([id, qty]) => ({ ...MENU_ITEMS.find((m) => m.id === Number(id)), qty })),
-    [cart]
+    () => Object.entries(cart).map(([id, qty]) => ({ ...menu.items.find((m) => m.id === Number(id)), qty })).filter((l) => l.id),
+    [cart, menu]
   );
   const subtotal = lines.reduce((s, l) => s + l.price * l.qty, 0);
   const bill = billFor(subtotal, coupon?.discount || 0);
   const count = lines.reduce((s, l) => s + l.qty, 0);
   const shortBy = Math.max(0, MIN_ORDER - subtotal);
-  const visible = MENU_ITEMS.filter((m) => m.category === category && (!vegOnly || m.isVeg === true));
+  const visible = menu.items.filter((m) => m.category === category && (!vegOnly || m.isVeg === true));
 
   const setQty = (id, qty) => {
     // The discount depends on what is in the cart, so a change means applying the code again.
@@ -198,10 +201,10 @@ export default function OrderPage() {
           </label>
         </div>
         <div className="no-scrollbar sticky top-0 z-10 mt-3 flex gap-2 overflow-x-auto border-b border-neutral-100 bg-white px-4 py-2" role="tablist" aria-label="Menu categories">
-          {CATEGORIES.map((c) => (
-            <button key={c} role="tab" aria-selected={category === c} onClick={() => setCategory(c)}
-              className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-medium ${category === c ? 'bg-ink text-white' : 'bg-neutral-100 text-neutral-700'}`}>
-              {CATEGORY_LABELS[c] || c}
+          {menu.categories.map((c) => (
+            <button key={c.id} role="tab" aria-selected={category === c.id} onClick={() => setCategory(c.id)}
+              className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-medium ${category === c.id ? 'bg-ink text-white' : 'bg-neutral-100 text-neutral-700'}`}>
+              {c.label}
             </button>
           ))}
         </div>

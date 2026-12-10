@@ -1,5 +1,5 @@
-import { MENU_ITEMS } from '../shared/menuData.js';
-import { DROPS, MIN_ORDER, MAX_QTY, MAX_ORDERS_PER_RUN, EXCLUDED_CATEGORIES } from '../shared/config.js';
+import { menuFor } from '../shared/menu.js';
+import { DROPS, MIN_ORDER, MAX_QTY, MAX_ORDERS_PER_RUN } from '../shared/config.js';
 import { todayRuns, closedMessage, todayIST } from '../shared/slots.js';
 import { applyCoupon, normaliseCode } from '../shared/coupon.js';
 import { billFor } from '../shared/bill.js';
@@ -7,13 +7,15 @@ import { getOrder, setStatus, paidCounts, getSetting, couponUsedBy } from './_st
 import { notifyPaid } from './_notify.js';
 import { cashfreeOrderStatus, cashfreePayments, demoMode } from './_cashfree.js';
 
-const MENU = new Map(MENU_ITEMS.filter((m) => !EXCLUDED_CATEGORIES.includes(m.category)).map((m) => [m.id, m]));
+// The Jatni menu as it stands now: the website menu plus the owner's edits.
+export const menuNow = async () => menuFor(await getSetting('menuEdits', null));
 
 export class BadRequest extends Error {}
 
 // Rebuilds the order from item ids and quantities using server-side prices,
 // so a tampered browser cannot change what is charged.
-export function priceOrder(body, now = new Date()) {
+export function priceOrder(body, now = new Date(), menuItems = menuFor(null).items) {
+  const MENU = new Map(menuItems.map((m) => [m.id, m]));
   const name = String(body?.name || '').trim().slice(0, 60);
   const phone = String(body?.phone || '').replace(/\D/g, '').slice(-10);
   const hostel = String(body?.hostel || '').trim().slice(0, 80);
@@ -61,7 +63,7 @@ export async function shopState(now = new Date()) {
   const paused = await getSetting('paused', false);
   const counts = await paidCounts(todayIST(now));
   const full = todayRuns(now).filter((r) => (counts[r.id] || 0) >= MAX_ORDERS_PER_RUN).map((r) => r.id);
-  return { paused: paused === true, full, soldOut: await getSetting('soldOut', []) };
+  return { paused: paused === true, full, soldOut: await getSetting('soldOut', []), menu: await menuNow() };
 }
 
 export function newOrderId(serviceDate, dropId) {
