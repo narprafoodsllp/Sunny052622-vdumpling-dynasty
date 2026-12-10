@@ -29,14 +29,14 @@ self.addEventListener('push', (e) => {
   try { d = e.data ? e.data.json() : {}; } catch { /* plain text or empty */ }
   e.waitUntil(self.registration.showNotification(d.title || 'New pre-order', {
     body: d.body || 'Open the kitchen screen.', tag: d.tag || 'vdd-new-order', renotify: true, requireInteraction: true,
-    vibrate: [400, 150, 400, 150, 800], icon: '/logo.png', badge: '/logo.png', data: { url: d.url || '/kitchen' },
+    vibrate: [400, 150, 400, 150, 800], icon: '/logo.png', badge: '/logo.png', data: { url: d.url || '/staff' },
   }));
 });
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const url = e.notification.data?.url || '/kitchen';
+  const url = e.notification.data?.url || '/staff';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
-    const open = list.find((c) => new URL(c.url).pathname === '/kitchen');
+    const open = list.find((c) => ['/staff', '/kitchen', '/rider', '/admin'].includes(new URL(c.url).pathname));
     return open ? open.focus() : self.clients.openWindow(url);
   }));
 });

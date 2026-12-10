@@ -2,17 +2,16 @@ import { useCallback, useEffect, useState } from 'react';
 import { formatTime } from '../shared/slots.js';
 import { rupee, api } from './lib.js';
 
-// Rider's phone: open /rider?key=... to see today's packed orders per gate
+// Rider's screen, shown inside the staff app: today's packed orders per gate
 // and record what happened to each one. The times shown are when he must be at the gate.
 export default function RiderPage() {
-  const key = new URLSearchParams(window.location.search).get('key') || '';
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState('');
 
   const load = useCallback(() => {
-    api(`/api/kitchen?key=${encodeURIComponent(key)}`).then((d) => { setData(d); setError(''); }).catch((e) => setError(e.message));
-  }, [key]);
+    api(`/api/kitchen`).then((d) => { setData(d); setError(''); }).catch((e) => setError(e.message));
+  }, []);
 
   useEffect(() => {
     load();
@@ -23,7 +22,7 @@ export default function RiderPage() {
   async function mark(order, status) {
     setBusyId(order.id);
     try {
-      await api(`/api/kitchen?key=${encodeURIComponent(key)}`, {
+      await api(`/api/kitchen`, {
         method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: order.id, status }),
       });
       load();

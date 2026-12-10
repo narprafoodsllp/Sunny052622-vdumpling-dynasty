@@ -5,6 +5,8 @@ export const money = (n) => `₹${Number(n).toLocaleString('en-IN', { minimumFra
 export async function api(path, options) {
   const res = await fetch(path, options);
   const data = await res.json().catch(() => ({}));
+  // A staff screen whose sign-in has ended goes back to the sign-in form.
+  if (res.status === 401 && !path.startsWith('/api/auth')) window.dispatchEvent(new Event('vdd-signed-out'));
   if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
   return data;
 }

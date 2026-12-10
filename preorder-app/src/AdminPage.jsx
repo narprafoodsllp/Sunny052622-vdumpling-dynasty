@@ -4,10 +4,9 @@ import { makeVapidKeys } from './vapid.js';
 
 const BLANK = { code: '', type: 'percent', value: '', maxOff: '', minOrder: '', expires: '', excludeMomo: true, oncePerPhone: true };
 
-// Owner screen: open /admin?key=... (the ADMIN_KEY, not the kitchen key).
+// Owner screen, shown inside the staff app: coupon codes and alert keys.
 export default function AdminPage() {
-  const key = new URLSearchParams(window.location.search).get('key') || '';
-  const url = `/api/admin?key=${encodeURIComponent(key)}`;
+  const url = '/api/admin';
   const [coupons, setCoupons] = useState(null);
   const [form, setForm] = useState(BLANK);
   const [error, setError] = useState('');
