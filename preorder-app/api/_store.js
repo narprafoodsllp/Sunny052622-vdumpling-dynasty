@@ -48,6 +48,12 @@ export async function paidOrdersFor(serviceDate) {
              from orders where service_date = ${serviceDate} and status = 'paid' order by paid_at`;
 }
 
+export async function paidOrdersBetween(from, to) {
+  if (!sql) return [...mem.values()].filter((o) => o.status === 'paid' && o.service_date >= from && o.service_date <= to);
+  return sql`select id, to_char(service_date, 'YYYY-MM-DD') as service_date, drop_id, phone, items, amount
+             from orders where service_date between ${from} and ${to} and status = 'paid'`;
+}
+
 // Progress of a paid order: accepted (bell stops), ready (packed), then
 // delivered or left_with_guard (set by the rider at the gate).
 export const KITCHEN_STEPS = ['accepted', 'ready', 'delivered', 'left_with_guard'];

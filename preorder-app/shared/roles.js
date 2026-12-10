@@ -9,6 +9,7 @@ const CAN = {
   deliverySteps: ['owner', 'manager', 'rider'],        // delivered, left at gate
   shopSwitches: ['owner', 'manager', 'kitchen'],       // stop orders, sold out
   alerts: ['owner', 'manager', 'kitchen', 'rider'],
+  reports: ['owner', 'manager'],
   coupons: ['owner'],
   staff: ['owner'],
 };
