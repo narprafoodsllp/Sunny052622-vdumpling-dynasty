@@ -55,6 +55,10 @@ npm test          # cut-off logic tests
 - Coupon codes skip Mo:Mo by default, can be capped, expire, and work once per mobile number.
   GST is charged after the discount.
 - The customer's status page updates by itself: order received, accepted, ready, delivered.
+- Order alerts (web push): on the kitchen page staff tap "Turn on order alerts" once per device. Every paid
+  order then raises a notification even when the browser is in the background, and `/api/nudge` (a Vercel
+  cron, every minute from 12:00 PM to 8:30 PM IST) repeats it while an order is unaccepted. Needs
+  `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`; the /admin page makes the pair.
 - WhatsApp (Meta Cloud API): the customer gets one message when the kitchen accepts; managers in
   `WHATSAPP_MANAGER_NUMBERS` get one for every paid order. Needs `WHATSAPP_TOKEN`,
   `WHATSAPP_PHONE_NUMBER_ID` and two approved utility templates:

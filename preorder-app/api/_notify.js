@@ -2,6 +2,7 @@
 // kitchen accepts the order, one to the managers for every paid order.
 // Nothing is sent unless the token and phone number id are set, and a failed
 // message never breaks or slows an order.
+import { pushOn, sendToAll, newOrderMessage } from './_push.js';
 import { templatePayload, waNumber, managerNumbers, acceptedValues, newOrderValues } from '../shared/whatsapp.js';
 
 const env = process.env;
@@ -26,7 +27,9 @@ async function send(to, template, values) {
 }
 
 export async function notifyPaid(order) {
-  if (!on() || !order) return;
+  if (!order) return;
+  if (pushOn()) await sendToAll(newOrderMessage(order)).catch((err) => console.error('push failed', err?.message));
+  if (!on()) return;
   const template = env.WHATSAPP_TEMPLATE_NEW_ORDER || 'vdd_new_order';
   await Promise.all(managerNumbers(env.WHATSAPP_MANAGER_NUMBERS).map((to) => send(to, template, newOrderValues(order))));
 }

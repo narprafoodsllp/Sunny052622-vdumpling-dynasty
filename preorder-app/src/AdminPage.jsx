@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from './lib.js';
+import { makeVapidKeys } from './vapid.js';
 
 const BLANK = { code: '', type: 'percent', value: '', maxOff: '', minOrder: '', expires: '', excludeMomo: true, oncePerPhone: true };
 
@@ -11,6 +12,7 @@ export default function AdminPage() {
   const [form, setForm] = useState(BLANK);
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
+  const [vapid, setVapid] = useState(null);
 
   useEffect(() => { api(url).then((d) => setCoupons(d.coupons)).catch((e) => setError(e.message)); }, [url]);
 
@@ -90,6 +92,18 @@ export default function AdminPage() {
         </label>
         <button type="submit" className="mt-4 rounded-xl bg-brand px-5 py-3 font-semibold text-white">Save code</button>
       </form>
+
+      <section className="mt-6 rounded-xl border border-neutral-200 bg-white p-4">
+        <h2 className="text-lg font-bold">Order alert keys</h2>
+        <p className="mt-1 text-sm text-neutral-600">Needed once, so staff devices can get order alerts in the background. The keys are made in this browser and are not saved or sent anywhere. Add both in Vercel, then redeploy. Making a new pair later turns alerts off on every device until staff turn them on again.</p>
+        <button type="button" onClick={async () => setVapid(await makeVapidKeys())} className="mt-3 rounded-lg border border-neutral-400 bg-white px-3 py-2 text-sm font-semibold">Make a new pair of keys</button>
+        {vapid && (
+          <dl className="mt-3 space-y-3 text-sm">
+            <div><dt className="font-semibold">VAPID_PUBLIC_KEY</dt><dd className="mt-1 select-all break-all rounded bg-neutral-100 p-2 font-mono">{vapid.publicKey}</dd></div>
+            <div><dt className="font-semibold">VAPID_PRIVATE_KEY (keep this secret)</dt><dd className="mt-1 select-all break-all rounded bg-neutral-100 p-2 font-mono">{vapid.privateKey}</dd></div>
+          </dl>
+        )}
+      </section>
     </div>
   );
 }
