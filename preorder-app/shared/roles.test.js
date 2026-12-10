@@ -6,6 +6,7 @@ import { hashSecret, verifySecret, sessionHours } from '../api/_auth.js';
 test('each role can do only its own work', () => {
   assert.ok(can('kitchen', 'kitchenSteps') && !can('kitchen', 'deliverySteps') && !can('kitchen', 'coupons') && !can('kitchen', 'staff'));
   assert.ok(can('rider', 'deliverySteps') && !can('rider', 'kitchenSteps') && !can('rider', 'shopSwitches') && !can('rider', 'coupons'));
+  assert.ok(can('manager', 'reports') && !can('kitchen', 'reports') && !can('rider', 'reports'));
   assert.ok(can('manager', 'kitchenSteps') && can('manager', 'deliverySteps') && !can('manager', 'coupons') && !can('manager', 'staff'));
   assert.ok(['viewOrders', 'kitchenSteps', 'deliverySteps', 'shopSwitches', 'coupons', 'staff'].every((w) => can('owner', w)));
   assert.ok(!can('nobody', 'viewOrders') && !can(undefined, 'viewOrders') && !can('owner', 'somethingElse'));

@@ -77,5 +77,7 @@ npm test          # cut-off logic tests
   SHA-256. Kitchen and rider sign-ins last 16 hours, owner and manager 7 days.
 - Every staff request is checked on the server against the role table in `shared/roles.js`, and changes are
   refused unless they come from this site's own pages.
+- Reports tab (owner and manager): a day-end report for any date (orders, items, GST, amount collected, CSV
+  download, print) and 90-day trends. Paid orders are never deleted, so the history keeps growing.
 - Removing a person signs them out everywhere at once. Every action is written to `audit_log` with the name and time.
 - `ADMIN_KEY` is used once, to add the first owner while the staff list is empty. `KITCHEN_KEY` is no longer used.
