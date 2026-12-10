@@ -5,6 +5,7 @@ import KitchenPage from './KitchenPage.jsx';
 import RiderPage from './RiderPage.jsx';
 import AdminPage from './AdminPage.jsx';
 import ReportsPage from './ReportsPage.jsx';
+import MenuPage from './MenuPage.jsx';
 
 const post = (path, body) => api(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 const field = 'mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2.5 text-base';
@@ -142,6 +143,7 @@ const TABS = [
   { id: 'orders', label: 'Orders', show: (r) => can(r, 'kitchenSteps'), page: KitchenPage },
   { id: 'deliveries', label: 'Deliveries', show: (r) => can(r, 'deliverySteps'), page: RiderPage },
   { id: 'reports', label: 'Reports', show: (r) => can(r, 'reports'), page: ReportsPage },
+  { id: 'menu', label: 'Menu', show: (r) => can(r, 'menu'), page: MenuPage },
   { id: 'coupons', label: 'Coupons', show: (r) => can(r, 'coupons'), page: AdminPage },
   { id: 'team', label: 'Team', show: (r) => can(r, 'staff'), page: TeamPage },
 ];
