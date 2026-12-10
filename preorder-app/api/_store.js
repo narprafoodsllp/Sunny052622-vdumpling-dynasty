@@ -92,6 +92,49 @@ export async function getSetting(key, fallback) {
 }
 export async function setSetting(key, value) {
   if (!sql) { memSettings.set(key, value); return; }
-  await sql`insert into settings (key, value) values (${key}, ${JSON.stringify(value)}::jsonb)
-            on conflict (key) do update set value = excluded.value`;
+  await sql`insert into settings (key, value, version) values (${key}, ${JSON.stringify(value)}::jsonb, 1)
+            on conflict (key) do update set value = excluded.value, version = settings.version + 1`;
+}
+
+// Read, change and save a setting without losing someone else's change made
+// at the same moment: the save only succeeds if nobody saved in between,
+// otherwise it is worked out again from the fresh value.
+export async function updateSetting(key, fallback, change) {
+  if (!sql) { const next = await change(memSettings.has(key) ? memSettings.get(key) : fallback); memSettings.set(key, next); return next; }
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const rows = await sql`select value, version from settings where key = ${key}`;
+    const next = await change(rows.length ? rows[0].value : fallback);
+    const json = JSON.stringify(next);
+    const saved = rows.length
+      ? await sql`update settings set value = ${json}::jsonb, version = version + 1 where key = ${key} and version = ${rows[0].version} returning version`
+      : await sql`insert into settings (key, value, version) values (${key}, ${json}::jsonb, 1) on conflict (key) do nothing returning version`;
+    if (saved.length) return next;
+  }
+  throw new Error(`could not save setting ${key}`);
+}
+
+// Request limits. Counts hits for a key inside a time window and says
+// whether the caller is over the limit. Shared by all server instances.
+const memLimits = (globalThis.__vddLimits ||= new Map());
+export async function hit(key, windowSeconds) {
+  if (!sql) {
+    const now = Date.now(); const cur = memLimits.get(key);
+    const next = cur && cur.resetAt > now ? { count: cur.count + 1, resetAt: cur.resetAt } : { count: 1, resetAt: now + windowSeconds * 1000 };
+    memLimits.set(key, next); return next.count;
+  }
+  if (Math.random() < 0.02) await sql`delete from rate_limits where reset_at < now() - interval '1 hour'`;
+  const rows = await sql`insert into rate_limits (key, count, reset_at) values (${key}, 1, now() + make_interval(secs => ${windowSeconds}))
+    on conflict (key) do update set count = case when rate_limits.reset_at < now() then 1 else rate_limits.count + 1 end,
+                                    reset_at = case when rate_limits.reset_at < now() then excluded.reset_at else rate_limits.reset_at end
+    returning count`;
+  return rows[0].count;
+}
+export async function hitsSoFar(key) {
+  if (!sql) { const cur = memLimits.get(key); return cur && cur.resetAt > Date.now() ? cur.count : 0; }
+  const rows = await sql`select count from rate_limits where key = ${key} and reset_at > now()`;
+  return rows.length ? rows[0].count : 0;
+}
+export async function clearHits(key) {
+  if (!sql) { memLimits.delete(key); return; }
+  await sql`delete from rate_limits where key = ${key}`;
 }

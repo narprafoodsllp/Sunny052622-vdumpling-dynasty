@@ -1,6 +1,6 @@
 import { DROPS } from '../shared/config.js';
 import { todayIST } from '../shared/slots.js';
-import { paidOrdersFor, setKitchenStatus, KITCHEN_STEPS, getSetting, setSetting } from './_store.js';
+import { paidOrdersFor, setKitchenStatus, KITCHEN_STEPS, getSetting, setSetting, updateSetting } from './_store.js';
 import { fail, baseUrl } from './_lib.js';
 import { requireStaff } from './_auth.js';
 import { audit } from './_staffStore.js';
@@ -27,9 +27,10 @@ export default async function handler(req, res) {
       if (req.body?.soldOut && Number.isInteger(req.body.soldOut.id)) {
         if (!allow('shopSwitches')) return undefined;
         await audit(me, req.body.soldOut.out === true ? 'item sold out' : 'item back in stock', { item: req.body.soldOut.id });
-        const now = (await getSetting('soldOut', [])).filter((x) => x !== req.body.soldOut.id);
-        if (req.body.soldOut.out === true) now.push(req.body.soldOut.id);
-        await setSetting('soldOut', now);
+        const now = await updateSetting('soldOut', [], (list) => {
+          const rest = list.filter((x) => x !== req.body.soldOut.id);
+          return req.body.soldOut.out === true ? [...rest, req.body.soldOut.id] : rest;
+        });
         return res.status(200).json({ ok: true, soldOut: now });
       }
       if (req.body?.push) {

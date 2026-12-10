@@ -3,7 +3,8 @@ import { DROPS, MIN_ORDER, MAX_QTY, MAX_ORDERS_PER_RUN } from '../shared/config.
 import { todayRuns, closedMessage, todayIST } from '../shared/slots.js';
 import { applyCoupon, normaliseCode } from '../shared/coupon.js';
 import { billFor } from '../shared/bill.js';
-import { getOrder, setStatus, paidCounts, getSetting, couponUsedBy } from './_store.js';
+import { randomInt } from 'node:crypto';
+import { getOrder, setStatus, paidCounts, getSetting, couponUsedBy, hit, usingDatabase } from './_store.js';
 import { notifyPaid } from './_notify.js';
 import { cashfreeOrderStatus, cashfreePayments, demoMode } from './_cashfree.js';
 
@@ -67,7 +68,10 @@ export async function shopState(now = new Date()) {
 }
 
 export function newOrderId(serviceDate, dropId) {
-  const rand = Math.random().toString(36).slice(2, 8).toUpperCase();
+  // 12 characters from a cryptographic source: far too many to guess. Letters
+  // and digits that look alike (0/O, 1/I) are left out because staff read the last six aloud.
+  const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const rand = Array.from({ length: 12 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
   return `VDD-${serviceDate.replaceAll('-', '')}-${dropId}-${rand}`;
 }
 
@@ -99,14 +103,33 @@ export function publicOrder(o) {
            serviceDate: o.service_date, drop: drop && { name: drop.name, point: drop.point, time: drop.time } };
 }
 
+// The address used in payment return links. Only our own hosts are accepted
+// from the request; anything else falls back to the public address.
+const OWN_HOST = /^(order\.narprafoods\.com|[a-z0-9-]+\.vercel\.app|localhost(:\d+)?)$/i;
 export function baseUrl(req) {
   if (process.env.PUBLIC_BASE_URL) return process.env.PUBLIC_BASE_URL.replace(/\/$/, '');
-  const proto = req.headers['x-forwarded-proto'] || 'https';
-  return `${proto}://${req.headers['x-forwarded-host'] || req.headers.host}`;
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '');
+  if (!OWN_HOST.test(host)) return 'https://order.narprafoods.com';
+  return `${host.startsWith('localhost') ? req.headers['x-forwarded-proto'] || 'http' : 'https'}://${host}`;
+}
+
+// On the live site the app must never fall back to test behaviour: no
+// "paid without paying" demo orders and no throw-away in-memory storage.
+export const isLive = process.env.VERCEL_ENV === 'production';
+export const liveButNotReady = isLive && (demoMode || !usingDatabase);
+
+export class TooMany extends Error {}
+export function callerIp(req) {
+  return String(req.headers['x-real-ip'] || String(req.headers['x-forwarded-for'] || '').split(',')[0] || 'unknown').trim().slice(0, 60);
+}
+// Throws TooMany once `key` has been used more than `limit` times in the window.
+export async function limit(key, max, windowSeconds, message = 'Too many tries. Please wait a few minutes and try again.') {
+  if ((await hit(key, windowSeconds)) > max) throw new TooMany(message);
 }
 
 export function fail(res, err) {
   if (err instanceof BadRequest) return res.status(400).json({ error: err.message });
+  if (err instanceof TooMany) return res.status(429).json({ error: err.message });
   console.error(err);
   return res.status(500).json({ error: 'Something went wrong on our side. Please try again.' });
 }

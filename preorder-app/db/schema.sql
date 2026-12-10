@@ -58,3 +58,11 @@ create table if not exists audit_log (
   detail     jsonb       not null default '{}'::jsonb
 );
 create index if not exists audit_log_at_idx on audit_log (at desc);
+
+-- Added with the security fixes: safe concurrent edits of settings, and request limits.
+alter table settings add column if not exists version integer not null default 0;
+create table if not exists rate_limits (
+  key      text primary key,
+  count    integer     not null,
+  reset_at timestamptz not null
+);
