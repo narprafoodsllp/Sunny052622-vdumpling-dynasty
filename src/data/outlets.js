@@ -1,6 +1,7 @@
 // Centralized outlet data - used by Contact, Footer, OutletSelectionModal and the outlet pages
 // Update addresses here to sync across the site.
 // Addresses, phone and hours are kept identical to each outlet's Google Business Profile.
+// How customers can ORDER from each outlet is set in src/config/ordering.js, not here.
 
 export const SITE_URL = 'https://narprafoods.com';
 
@@ -24,7 +25,6 @@ export const OUTLETS = [
         address: 'VDumpling Dynasty, Kalinga Vihar Road, Near Anandaban Park, Kalinga Nagar, Bhubaneswar, Odisha, India - 751003',
         shortAddress: 'Kalinga Vihar Road, Near Anandaban Park, Bhubaneswar - 751003',
         mapQuery: 'VDumpling Dynasty Kalinga Vihar Road Kalinga Nagar Bhubaneswar',
-        orderUrl: 'https://vdumplingdynasty.petpooja.com/menu',
         borderColor: 'nepal-red',
         opened: 'September 2023',
         landmark: 'Near Anandaban Park, on Kalinga Vihar Road',
@@ -43,7 +43,6 @@ export const OUTLETS = [
         address: 'VDumpling Dynasty, Galaxia Garden, Infocity Avenue, Patia, Bhubaneswar, Odisha, India - 751024',
         shortAddress: 'Galaxia Garden, Infocity Avenue, Patia - 751024',
         mapQuery: 'VDumpling Dynasty Galaxia Garden Infocity Avenue Patia Bhubaneswar',
-        orderUrl: 'https://vddynasty.petpooja.com/menu',
         borderColor: 'nepal-blue',
         opened: 'January 2025',
         landmark: 'Galaxia Garden, on Infocity Avenue',
@@ -65,7 +64,6 @@ export const OUTLETS = [
         address: 'VDumpling Dynasty, 109, Station Road, Saheed Nagar, Bhubaneswar, Odisha, India - 751007',
         shortAddress: '109, Station Road, Saheed Nagar, Bhubaneswar - 751007',
         mapQuery: 'VDumpling Dynasty 109 Station Road Saheed Nagar Bhubaneswar',
-        orderUrl: 'https://vddsaheednagar.petpooja.com/menu',
         borderColor: 'yellow-500',
         opened: 'December 2025',
         landmark: 'Station Road, near the Water Tank',
@@ -84,7 +82,6 @@ export const OUTLETS = [
         address: 'VDumpling Dynasty, Plot No. 7G/1353/D-13, CDA Sector-9, Cuttack, Odisha, India - 753014',
         shortAddress: 'Plot No. 7G/1353/D-13, CDA Sector-9, Cuttack - 753014',
         mapQuery: 'VDumpling Dynasty CDA Sector-9 Cuttack',
-        orderUrl: 'https://vddynasty.petpooja.com/menu',
         borderColor: 'emerald-500',
         opened: 'April 2026',
         landmark: 'CDA Sector-9',
@@ -104,13 +101,6 @@ export const OUTLETS = [
         address: 'VDumpling Dynasty, Near Union Bank, Kolkata Sweet Lane, Bali Sahi Chhak, Jatni, Khordha, Odisha, India - 752050',
         shortAddress: 'Near Union Bank, Kolkata Sweet Lane, Bali Sahi Chhak, Jatni - 752050',
         mapQuery: 'VDumpling Dynasty Near Union Bank Kolkata Sweet Lane Bali Sahi Chhak Jatni Khordha',
-        // ── Online ordering switch ──────────────────────────────────────────
-        // Jatni is open for dine-in and calls, but online ordering has not
-        // started. To switch it on: put the ordering link in orderUrl and set
-        // orderingEnabled to true. Nothing else needs to change.
-        orderUrl: null,
-        orderingEnabled: false,
-        orderingNote: 'Online ordering for Jatni opens soon. Until then, please call the outlet to order.',
         borderColor: 'nepal-red',
         opened: 'August 2026',
         landmark: 'Near Union Bank, on Kolkata Sweet Lane',
@@ -140,7 +130,3 @@ export const getMapEmbedUrl = (outlet) => {
 export const getOutletPath = (outlet) => `/outlets/${outlet.id}`;
 export const getOutletById = (id) => OUTLETS.find((o) => o.id === id);
 
-// Can customers order online from this outlet right now?
-// An outlet needs an ordering link, and must not be switched off.
-export const canOrderOnline = (outlet) =>
-    Boolean(outlet && !outlet.comingSoon && outlet.orderUrl && outlet.orderingEnabled !== false);

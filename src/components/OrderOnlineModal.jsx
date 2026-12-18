@@ -1,10 +1,14 @@
 import React, { useEffect } from 'react';
-import { X, MapPin, ChevronRight, Info } from 'lucide-react';
-import { ACTIVE_OUTLETS, canOrderOnline } from '../data/outlets';
+import { X, Info } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ACTIVE_OUTLETS } from '../data/outlets';
+import { anyOnlineOrdering } from '../config/ordering';
+import OutletOrderList from './OutletOrderList';
 
-// Site-wide "Order Online" picker — choose an outlet, jump to its Petpooja
-// online menu (same destinations as the Scan & Order page).
+// Site-wide order picker: choose an outlet, then one of the ways of ordering
+// that are switched on for it in src/config/ordering.js.
 const OrderOnlineModal = ({ isOpen, onClose }) => {
+    const online = anyOnlineOrdering(ACTIVE_OUTLETS);
     // Lock body scroll while open
     useEffect(() => {
         if (!isOpen) return;
@@ -28,7 +32,7 @@ const OrderOnlineModal = ({ isOpen, onClose }) => {
             onClick={onClose}
             role="dialog"
             aria-modal="true"
-            aria-label="Order online — choose your outlet"
+            aria-label="Order: choose your outlet"
         >
             <div
                 className="w-full sm:max-w-md bg-midnight border border-white/10 rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-[0_-20px_80px_rgba(0,0,0,0.6)]"
@@ -39,8 +43,8 @@ const OrderOnlineModal = ({ isOpen, onClose }) => {
                     <span className="absolute -right-3 -bottom-8 font-accent text-[6rem] text-white/10 select-none" aria-hidden="true">म:</span>
                     <div className="relative flex items-start justify-between gap-3">
                         <div>
-                            <h2 className="font-display font-extrabold text-white text-2xl leading-tight">Order Online</h2>
-                            <p className="text-white/80 text-sm mt-1">Pick your outlet — order for pickup or delivery</p>
+                            <h2 className="font-display font-extrabold text-white text-2xl leading-tight">{online ? 'Order Online' : 'Order from an outlet'}</h2>
+                            <p className="text-white/80 text-sm mt-1">{online ? 'Pick your outlet and how you would like to order' : 'Pick your outlet and call to place your order'}</p>
                         </div>
                         <button
                             onClick={onClose}
@@ -54,47 +58,25 @@ const OrderOnlineModal = ({ isOpen, onClose }) => {
 
                 {/* Outlets */}
                 <div className="p-4 space-y-2.5 max-h-[55vh] overflow-y-auto">
-                    {ACTIVE_OUTLETS.map((o) => canOrderOnline(o) ? (
-                        <a
-                            key={o.id}
-                            href={o.orderUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={onClose}
-                            className="group flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] hover:border-crimson/50 p-4 transition-all active:scale-[0.99]"
-                        >
-                            <span className="w-10 h-10 rounded-xl bg-crimson/15 text-crimson flex items-center justify-center flex-shrink-0 group-hover:bg-crimson group-hover:text-white transition-colors">
-                                <MapPin size={17} />
-                            </span>
-                            <span className="flex-1 min-w-0">
-                                <span className="block font-display font-bold text-white">{o.name.replace('VDD ', '')}</span>
-                                <span className="block text-white/50 text-xs truncate mt-0.5">{o.shortAddress}</span>
-                            </span>
-                            <ChevronRight size={17} className="text-white/30 group-hover:text-crimson group-hover:translate-x-0.5 transition-all flex-shrink-0" />
-                        </a>
-                    ) : (
-                        <div key={o.id} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
-                            <span className="w-10 h-10 rounded-xl bg-white/10 text-white/50 flex items-center justify-center flex-shrink-0">
-                                <MapPin size={17} />
-                            </span>
-                            <span className="flex-1 min-w-0">
-                                <span className="block font-display font-bold text-white">{o.name.replace('VDD ', '')}</span>
-                                <span className="block text-white/60 text-xs mt-0.5">Online ordering opens soon</span>
-                            </span>
-                            <a href={`tel:${o.phone}`} className="rounded-full border border-white/20 text-white text-xs font-bold px-3 py-2 hover:border-crimson transition-colors flex-shrink-0">
-                                Call to order
-                            </a>
-                        </div>
-                    ))}
+                    <OutletOrderList tone="dark" onChoose={onClose} />
+                    <Link
+                        to="/menu"
+                        onClick={onClose}
+                        className="block text-center rounded-2xl border border-white/15 text-white font-bold text-sm py-3 hover:border-crimson transition-colors"
+                    >
+                        See the full menu with prices
+                    </Link>
                 </div>
 
-                {/* Loyalty note */}
+                {/* Loyalty note: only relevant while online ordering is on */}
+                {online && (
                 <div className="px-5 pb-5">
                     <p className="flex items-start gap-2 text-[11px] leading-relaxed text-lantern/90 bg-lantern/10 border border-lantern/20 rounded-xl px-3.5 py-2.5">
                         <Info size={13} className="flex-shrink-0 mt-0.5" />
                         <span>Loyalty points don't apply on online orders — they're earned only on in-store (POS) billing.</span>
                     </p>
                 </div>
+                )}
             </div>
         </div>
     );

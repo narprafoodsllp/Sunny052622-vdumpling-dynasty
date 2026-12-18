@@ -3,6 +3,10 @@ import { Helmet } from 'react-helmet-async';
 import { Search, X, Phone, ShoppingBag } from 'lucide-react';
 import { MENU_ITEMS, MENU_CATEGORIES, CATEGORY_LABELS } from '../data/menuData';
 import OrderOnlineModal from '../components/OrderOnlineModal';
+import { ACTIVE_OUTLETS } from '../data/outlets';
+import { anyOnlineOrdering } from '../config/ordering';
+
+const ONLINE_ORDERING = anyOnlineOrdering(ACTIVE_OUTLETS);
 
 /* Brand spelling: the menu data comes from the POS as "Momo" — display it as Mo:Mo. */
 const brandify = (text) => text.replace(/momos/gi, 'Mo:Mo').replace(/momo/gi, 'Mo:Mo');
@@ -238,14 +242,16 @@ const MenuPage = () => {
             <span className="absolute -left-6 -bottom-10 font-accent text-[9rem] text-white/10 select-none" aria-hidden="true">म:</span>
             <h2 className="font-display font-extrabold text-white text-2xl sm:text-4xl relative">Craving sorted?</h2>
             <p className="text-white/80 mt-2 relative text-sm sm:text-base">
-              Order online for pickup or delivery, call your nearest outlet, or find us on Swiggy.
+              {ONLINE_ORDERING
+                ? 'Order online, or call your nearest outlet.'
+                : 'Call your nearest outlet to place an order, or walk in.'}
             </p>
             <div className="relative mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
               <button
                 onClick={() => setOrderOpen(true)}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-white text-crimson font-bold px-8 py-4 active:scale-[0.98] transition-transform"
               >
-                <ShoppingBag size={17} /> Order Online
+                <ShoppingBag size={17} /> {ONLINE_ORDERING ? 'Order Online' : 'Order from an outlet'}
               </button>
               <a
                 href="tel:+919040018192"
