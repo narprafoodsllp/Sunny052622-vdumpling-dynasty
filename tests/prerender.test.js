@@ -1,4 +1,4 @@
-import { menuPages } from '../src/data/menuPages.js';
+import { menuPages, dishPages, includesDish } from '../src/data/menuPages.js';
 // Checks the built site (run `npm run build` first): every public page must
 // exist as its own HTML file with its own title, description, canonical link
 // and readable text, without relying on JavaScript.
@@ -18,7 +18,7 @@ const count = (html, re) => (html.match(re) || []).length;
 const text = (html) => html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&');
 
 const routes = [
-  '/', '/menu', ...menuPages.map(page => page.path), '/contact', '/outlets', '/blog', '/terms', '/privacy', '/refund', '/shipping',
+  '/', '/menu', ...menuPages.map(page => page.path), ...dishPages.map(page => page.path), '/contact', '/outlets', '/blog', '/terms', '/privacy', '/refund', '/shipping',
   ...OUTLETS.filter((o) => !o.comingSoon).map((o) => `/outlets/${o.id}`),
   ...blogPosts.map((p) => `/blog/${p.slug}`),
 ];
@@ -95,5 +95,22 @@ test('category pages cover the POS menu, are linked and contain the correct numb
     assert.ok(sitemap.includes(`<loc>${SITE}${path}</loc>`), path);
     for (const item of items) assert.ok(page(path).replaceAll('<!-- -->', '').includes('₹' + item.price), item.name);
     assert.equal(count(page(path), /<article\b/g), items.length, path);
+  }
+});
+
+test('dish collections match the menu, sitemap, category and outlet links', () => {
+  const sitemap = readFileSync(join(dist, 'sitemap.xml'), 'utf8');
+  for (const dish of dishPages) {
+    const items = MENU_ITEMS.filter(item => includesDish(dish, item));
+    const html = page(dish.path);
+    assert.ok(items.length > 0);
+    assert.equal(count(html, /<article\b/g), items.length);
+    for (const item of items) assert.ok(html.includes(item.name), item.name);
+    const link = 'href="' + dish.path + '"';
+    assert.ok(page(menuPages.find(m => m.category === dish.category).path).includes(link));
+    assert.ok(sitemap.includes('<loc>' + SITE + dish.path + '</loc>'));
+    for (const outlet of OUTLETS.filter(o => !o.comingSoon && !o.momoOnly)) {
+      assert.ok(page('/outlets/' + outlet.id).includes(link));
+    }
   }
 });
