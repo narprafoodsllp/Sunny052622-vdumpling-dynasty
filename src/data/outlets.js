@@ -104,7 +104,13 @@ export const OUTLETS = [
         address: 'VDumpling Dynasty, Near Union Bank, Kolkata Sweet Lane, Bali Sahi Chhak, Jatni, Khordha, Odisha, India - 752050',
         shortAddress: 'Near Union Bank, Kolkata Sweet Lane, Bali Sahi Chhak, Jatni - 752050',
         mapQuery: 'VDumpling Dynasty Near Union Bank Kolkata Sweet Lane Bali Sahi Chhak Jatni Khordha',
-        // orderUrl: add Jatni's Petpooja link here to enable online ordering for it
+        // ── Online ordering switch ──────────────────────────────────────────
+        // Jatni is open for dine-in and calls, but online ordering has not
+        // started. To switch it on: put the ordering link in orderUrl and set
+        // orderingEnabled to true. Nothing else needs to change.
+        orderUrl: null,
+        orderingEnabled: false,
+        orderingNote: 'Online ordering for Jatni opens soon. Until then, please call the outlet to order.',
         borderColor: 'nepal-red',
         opened: 'August 2026',
         landmark: 'Near Union Bank, on Kolkata Sweet Lane',
@@ -130,3 +136,8 @@ export const getMapEmbedUrl = (outlet) => {
 
 export const getOutletPath = (outlet) => `/outlets/${outlet.id}`;
 export const getOutletById = (id) => OUTLETS.find((o) => o.id === id);
+
+// Can customers order online from this outlet right now?
+// An outlet needs an ordering link, and must not be switched off.
+export const canOrderOnline = (outlet) =>
+    Boolean(outlet && !outlet.comingSoon && outlet.orderUrl && outlet.orderingEnabled !== false);

@@ -9,7 +9,7 @@ const NAV_LINKS = [
     { to: '/menu', label: 'Menu' },
     { to: '/', label: 'Elite', scrollTo: 'elite-card' },
     { to: '/blog', label: 'Stories' },
-    { to: '/contact', label: 'Outlets' },
+    { to: '/outlets', label: 'Outlets' },
 ].filter((l) => ELITE_ENABLED || l.label !== 'Elite');
 
 const Header = ({ onOpenOutletModal }) => {

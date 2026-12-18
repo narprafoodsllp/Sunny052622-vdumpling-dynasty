@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 import { MapPin, ChevronRight, X, Info, ArrowLeft } from 'lucide-react';
-import { OUTLETS } from '../data/outlets';
+import { ACTIVE_OUTLETS, canOrderOnline } from '../data/outlets';
 
 // ─── LAUNCH DATE — change this to go live ───────────────────────────────────
 // Set to midnight IST on April 6 2026. Once this date passes, the countdown
@@ -176,7 +176,7 @@ const CyclingName = ({ items, intervalMs, className }) => {
 const OutletOverlay = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
   const handleSelect = (outlet) => {
-    if (!outlet.orderUrl) return;
+    if (!canOrderOnline(outlet)) return;
     window.open(outlet.orderUrl, '_blank', 'noopener,noreferrer');
     onClose();
   };
@@ -195,8 +195,22 @@ const OutletOverlay = ({ isOpen, onClose }) => {
           <button onClick={onClose} className="text-white/80 hover:text-white p-1" aria-label="Close"><X size={22} /></button>
         </div>
         <div className="p-4 space-y-3">
-          {OUTLETS.filter(o => !o.comingSoon && o.orderUrl).map(outlet => {
+          {ACTIVE_OUTLETS.map(outlet => {
             const c = OUTLET_COLORS[outlet.id] || OUTLET_COLORS.kalinganagar;
+            if (!canOrderOnline(outlet)) {
+              return (
+                <div key={outlet.id} className="w-full p-4 border-2 border-dashed border-gray-200 rounded-xl text-left flex items-center gap-3 bg-gray-50">
+                  <img src="/images/logo-circle.png" alt="VDD" className="w-10 h-10 flex-shrink-0 opacity-70" />
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-bold text-gray-900">{outlet.name}</h3>
+                    <p className="text-gray-500 text-sm">Online ordering opens soon</p>
+                  </div>
+                  <a href={`tel:${outlet.phone}`} className="rounded-full border border-gray-300 text-gray-900 text-xs font-bold px-3 py-2 flex-shrink-0">
+                    Call to order
+                  </a>
+                </div>
+              );
+            }
             return (
               <button key={outlet.id} onClick={() => handleSelect(outlet)}
                 className={`w-full p-4 border-2 border-gray-200 rounded-xl ${c.hover} transition-all duration-200 text-left group flex items-center gap-3`}>
