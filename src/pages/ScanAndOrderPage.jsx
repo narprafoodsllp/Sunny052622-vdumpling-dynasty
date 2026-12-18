@@ -2,7 +2,16 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link } from 'react-router-dom';
 import { MapPin, ChevronRight, X, Info, ArrowLeft } from 'lucide-react';
-import { ACTIVE_OUTLETS, canOrderOnline } from '../data/outlets';
+import { ACTIVE_OUTLETS } from '../data/outlets';
+import { anyOnlineOrdering, hasChannel } from '../config/ordering';
+import OutletOrderList from '../components/OutletOrderList';
+
+// Petpooja Scan & Order can be switched off per outlet in src/config/ordering.js.
+// This page and its QR codes keep working either way: with it off, the page
+// offers the full menu and the ways of ordering that are on.
+const SCAN_ORDER_ON = ACTIVE_OUTLETS.some((o) => hasChannel(o, 'petpooja'));
+const ONLINE_ORDERING = anyOnlineOrdering(ACTIVE_OUTLETS);
+const ORDER_LABEL = ONLINE_ORDERING ? 'Order Online' : 'How to order';
 
 // ─── LAUNCH DATE — change this to go live ───────────────────────────────────
 // Set to midnight IST on April 6 2026. Once this date passes, the countdown
@@ -175,11 +184,6 @@ const CyclingName = ({ items, intervalMs, className }) => {
 // --- Outlet overlay ---
 const OutletOverlay = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
-  const handleSelect = (outlet) => {
-    if (!canOrderOnline(outlet)) return;
-    window.open(outlet.orderUrl, '_blank', 'noopener,noreferrer');
-    onClose();
-  };
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center z-50" onClick={onClose}>
       <div
@@ -190,47 +194,24 @@ const OutletOverlay = ({ isOpen, onClose }) => {
         <div className="bg-gradient-to-r from-nepal-red to-red-600 text-white p-5 flex justify-between items-center">
           <div>
             <h2 className="text-xl font-bold">Choose Your Outlet</h2>
-            <p className="text-red-100 text-sm mt-0.5">Select where you'd like to order from</p>
+            <p className="text-red-100 text-sm mt-0.5">{ONLINE_ORDERING ? "Select where you'd like to order from" : 'Call your outlet to place an order'}</p>
           </div>
           <button onClick={onClose} className="text-white/80 hover:text-white p-1" aria-label="Close"><X size={22} /></button>
         </div>
-        <div className="p-4 space-y-3">
-          {ACTIVE_OUTLETS.map(outlet => {
-            const c = OUTLET_COLORS[outlet.id] || OUTLET_COLORS.kalinganagar;
-            if (!canOrderOnline(outlet)) {
-              return (
-                <div key={outlet.id} className="w-full p-4 border-2 border-dashed border-gray-200 rounded-xl text-left flex items-center gap-3 bg-gray-50">
-                  <img src="/images/logo-circle.png" alt="VDD" className="w-10 h-10 flex-shrink-0 opacity-70" />
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-bold text-gray-900">{outlet.name}</h3>
-                    <p className="text-gray-500 text-sm">Online ordering opens soon</p>
-                  </div>
-                  <a href={`tel:${outlet.phone}`} className="rounded-full border border-gray-300 text-gray-900 text-xs font-bold px-3 py-2 flex-shrink-0">
-                    Call to order
-                  </a>
-                </div>
-              );
-            }
-            return (
-              <button key={outlet.id} onClick={() => handleSelect(outlet)}
-                className={`w-full p-4 border-2 border-gray-200 rounded-xl ${c.hover} transition-all duration-200 text-left group flex items-center gap-3`}>
-                <img src="/images/logo-circle.png" alt="VDD" className="w-10 h-10 flex-shrink-0 group-hover:scale-110 transition-transform" />
-                <div className="flex-1 min-w-0">
-                  <h3 className="font-bold text-gray-900">{outlet.name}</h3>
-                  <p className="text-gray-500 text-sm truncate">{outlet.shortAddress}</p>
-                </div>
-                <ChevronRight className={`w-5 h-5 ${c.text} opacity-0 group-hover:opacity-100 transition-opacity`} />
-              </button>
-            );
-          })}
+        <div className="p-4 space-y-3 max-h-[60vh] overflow-y-auto">
+          <OutletOrderList tone="light" onChoose={onClose} />
+          <Link to="/menu" onClick={onClose} className="block text-center rounded-xl border-2 border-gray-200 text-gray-900 font-bold text-sm py-3 hover:border-nepal-red transition-colors">
+            See the full menu with prices
+          </Link>
         </div>
-        <div className="bg-gray-50 px-4 py-3 text-center space-y-1.5">
-          <p className="text-gray-500 text-xs">You'll be redirected to our online menu for ordering</p>
-          <p className="text-amber-700 text-xs font-medium flex items-start justify-center gap-1.5">
-            <Info size={13} className="flex-shrink-0 mt-px" />
-            <span>Loyalty points don't apply on online orders — they're earned only on in-store (POS) billing.</span>
-          </p>
-        </div>
+        {ONLINE_ORDERING && (
+          <div className="bg-gray-50 px-4 py-3 text-center space-y-1.5">
+            <p className="text-amber-700 text-xs font-medium flex items-start justify-center gap-1.5">
+              <Info size={13} className="flex-shrink-0 mt-px" />
+              <span>Loyalty points don't apply on online orders — they're earned only on in-store (POS) billing.</span>
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -298,7 +279,7 @@ const ScanAndOrderPage = () => {
               className="bg-nepal-red text-white text-sm font-semibold px-4 py-2 rounded-full flex items-center gap-1.5 hover:bg-red-700 transition-colors active:scale-95"
             >
               <MapPin className="w-3.5 h-3.5" />
-              Order Online
+              {ORDER_LABEL}
             </button>
           </div>
         </header>
@@ -370,7 +351,13 @@ const ScanAndOrderPage = () => {
             Updates daily at midnight
           </p>
 
-          {/* Loyalty heads-up */}
+          {/* Full menu: always available, whatever the ordering channels are */}
+          <Link to="/menu" className="mt-8 block text-center rounded-2xl border-2 border-gray-200 text-gray-900 font-bold py-3.5 hover:border-nepal-red transition-colors">
+            See the full menu with prices
+          </Link>
+
+          {/* Loyalty heads-up: only while Scan & Order is switched on */}
+          {SCAN_ORDER_ON && (
           <div className="mt-8 rounded-2xl bg-amber-50 border border-amber-200 p-4 flex items-start gap-3">
             <span className="w-8 h-8 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center flex-shrink-0">
               <Info size={16} />
@@ -383,6 +370,7 @@ const ScanAndOrderPage = () => {
               </p>
             </div>
           </div>
+          )}
         </main>
 
         {/* Fixed bottom CTA */}
@@ -393,7 +381,7 @@ const ScanAndOrderPage = () => {
               className="w-full bg-nepal-red text-white font-bold py-3.5 rounded-xl flex items-center justify-center gap-2 text-[15px] hover:bg-red-700 transition-colors active:scale-[0.98] shadow-lg shadow-red-100"
             >
               <MapPin className="w-[18px] h-[18px]" />
-              Order Online
+              {ORDER_LABEL}
             </button>
           </div>
         </div>

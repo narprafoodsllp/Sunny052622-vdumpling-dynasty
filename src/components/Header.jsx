@@ -3,6 +3,11 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import { X, Menu, Phone, Instagram, Facebook } from 'lucide-react';
 import { SOCIAL_LINKS } from '../data/brand';
 import OrderOnlineModal from './OrderOnlineModal';
+import { ACTIVE_OUTLETS } from '../data/outlets';
+import { anyOnlineOrdering } from '../config/ordering';
+
+// Wording follows src/config/ordering.js: "Order Online" only while an online channel is on
+const ONLINE_ORDERING = anyOnlineOrdering(ACTIVE_OUTLETS);
 import { ELITE_ENABLED } from '../config/features';
 
 const NAV_LINKS = [
@@ -92,7 +97,7 @@ const Header = ({ onOpenOutletModal }) => {
                             onClick={() => setOrderOpen(true)}
                             className="ml-3 px-5 py-2.5 rounded-full bg-crimson text-white text-sm font-bold tracking-wide hover:bg-crimson-deep transition-colors duration-200 pulse-glow"
                         >
-                            Order Online
+                            {ONLINE_ORDERING ? 'Order Online' : 'Order Now'}
                         </button>
                     </div>
 
@@ -183,7 +188,7 @@ const Header = ({ onOpenOutletModal }) => {
                             onClick={() => { setOpen(false); setOrderOpen(true); }}
                             className="block w-full text-center py-4 rounded-2xl bg-crimson text-white font-bold text-lg active:scale-[0.98] transition-transform"
                         >
-                            Order Online · Pickup or Delivery
+                            {ONLINE_ORDERING ? 'Order Online · Pickup or Delivery' : 'Order Now · Call your outlet'}
                         </button>
                         <div className="mt-6 flex items-center justify-between text-white/50 text-sm">
                             <a href="tel:+919040018192" className="flex items-center gap-2 hover:text-white transition-colors">

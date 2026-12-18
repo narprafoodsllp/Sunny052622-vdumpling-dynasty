@@ -3,7 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import NotFoundPage from './NotFoundPage';
 import { MapPin, Phone, Clock, Navigation, UtensilsCrossed, Award } from 'lucide-react';
-import { canOrderOnline } from '../data/outlets';
+import { getOnlineChannels } from '../config/ordering';
 import {
   OUTLETS,
   OUTLET_HOURS,
@@ -67,6 +67,15 @@ const buildSchema = (outlet) => ({
     opens: h.opens,
     closes: h.closes,
   })),
+  // Ordering actions appear only for online channels that are switched on in
+  // src/config/ordering.js. With none on, there is no ordering action at all.
+  ...(getOnlineChannels(outlet).length > 0 && {
+    potentialAction: getOnlineChannels(outlet).map((channel) => ({
+      '@type': 'OrderAction',
+      name: channel.label,
+      target: channel.href,
+    })),
+  }),
   // The brand itself is described once, site-wide, in index.html
   parentOrganization: { '@id': ORGANIZATION_ID },
 });
@@ -197,20 +206,22 @@ const OutletPage = () => {
               >
                 <Phone className="w-4 h-4" /> Call the outlet
               </a>
-              {canOrderOnline(outlet) && (
+              {getOnlineChannels(outlet).map((channel) => (
                 <a
-                  href={outlet.orderUrl}
+                  key={channel.id}
+                  href={channel.href}
+                  data-channel={channel.id}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 border border-gray-300 text-gray-900 font-bold text-sm rounded-full px-5 py-2.5 hover:border-nepal-red hover:text-nepal-red transition-colors"
                 >
-                  <UtensilsCrossed className="w-4 h-4" /> Order online
+                  <UtensilsCrossed className="w-4 h-4" /> {channel.label}
                 </a>
-              )}
+              ))}
             </div>
-            {!canOrderOnline(outlet) && outlet.orderingNote && (
+            {getOnlineChannels(outlet).length === 0 && (
               <p className="mt-4 text-sm text-gray-600 bg-gray-50 border border-gray-100 rounded-xl px-4 py-3">
-                {outlet.orderingNote}
+                To order from {outlet.area}, call {outlet.phoneDisplay} or walk in. The full menu with prices is on our <Link to="/menu" className="text-nepal-red font-semibold hover:underline">menu page</Link>.
               </p>
             )}
           </div>
