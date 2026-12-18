@@ -116,8 +116,11 @@ export const OUTLETS = [
 // Outlets that are open for business (ordering, calls, directions CTAs)
 export const ACTIVE_OUTLETS = OUTLETS.filter((o) => !o.comingSoon);
 
-// Helper to get Google Maps directions URL
+// Helper to get the Google Maps link for an outlet.
+// When an outlet has `mapsUrl` (the share link of its verified Google Business
+// Profile), that is used. Until then it falls back to a Maps search.
 export const getMapUrl = (outlet) => {
+    if (outlet.mapsUrl) return outlet.mapsUrl;
     const query = encodeURIComponent(outlet.mapQuery || outlet.address);
     return `https://www.google.com/maps/search/?api=1&query=${query}`;
 };

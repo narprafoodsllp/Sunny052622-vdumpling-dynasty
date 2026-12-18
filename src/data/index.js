@@ -12,3 +12,4 @@ export {
     getOutletById,
 } from './outlets';
 export { SCAN_MENU_ITEMS, getDailyMenu } from './scanMenuItems';
+export { ORGANIZATION_ID, SOCIAL_LINKS } from './brand';

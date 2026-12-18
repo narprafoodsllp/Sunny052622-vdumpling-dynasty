@@ -91,7 +91,7 @@ const OutletSelectionModal = ({ isOpen, onClose, onSelectOutlet }) => {
                             </div>
                             <div className="flex-1">
                                 <h3 className="font-bold text-gray-900 text-lg">VDD Saheed Nagar</h3>
-                                <p className="text-gray-600 text-sm mt-1">Near Water Tank</p>
+                                <p className="text-gray-600 text-sm mt-1">109, Station Road</p>
                                 <p className="text-gray-500 text-xs mt-1">Bhubaneswar - 751007</p>
                             </div>
                             <div className="text-yellow-500 opacity-0 group-hover:opacity-100 transition-opacity">
