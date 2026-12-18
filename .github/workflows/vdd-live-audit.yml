@@ -46,7 +46,11 @@ jobs:
             const b=await chromium.launch({channel:'chrome',headless:true});
             try {
               const p=await b.newPage({viewport:{width:375,height:812},isMobile:true,hasTouch:true});
-              await p.goto('https://narprafoods.com/menu',{waitUntil:'networkidle'});
+              p.on('pageerror', e=>console.log('client error',e.message.slice(0,180)));
+              p.on('response',r=>{if(r.status()>=400) console.log(r.status(),r.url().split('?')[0])});
+              const response=await p.goto('https://narprafoods.com/menu',{waitUntil:'networkidle'});
+              console.log('page',response.status(),p.url(),await p.title(),(await p.locator('body').innerText()).slice(0,140));
+              await p.locator('article').first().waitFor({timeout:10000});
               assert.equal(await p.locator('article').count(),135);
               await p.locator('h2 a[href="/menu/mains"]').click();
               await p.waitForLoadState('networkidle');
