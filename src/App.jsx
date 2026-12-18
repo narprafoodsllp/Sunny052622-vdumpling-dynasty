@@ -51,7 +51,7 @@ const ScrollToSection = () => {
   return null;
 };
 
-const AppContent = () => {
+export const AppContent = () => {
   const navigate = useNavigate();
   const [isImageModalOpen, setIsImageModalOpen] = useState(false);
   const [modalImageUrl, setModalImageUrl] = useState('');

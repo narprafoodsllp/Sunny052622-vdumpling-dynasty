@@ -11,6 +11,7 @@ const BlogPage = () => {
                 <title>Blog | VDumpling Dynasty - Best Momos in Bhubaneswar</title>
                 <meta name="description" content="Read our latest stories about momos, food culture in Bhubaneswar, and why we serve the best dumplings in Patia and Saheed Nagar." />
                 <meta name="keywords" content="momo blog, food blog bhubaneswar, best momo stories, dumpling dynasty blog" />
+                <link rel="canonical" href="https://narprafoods.com/blog" />
             </Helmet>
 
 

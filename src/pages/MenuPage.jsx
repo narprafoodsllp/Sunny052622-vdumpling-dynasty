@@ -121,6 +121,7 @@ const MenuPage = () => {
           name="description"
           content="Explore the full VDumpling Dynasty menu — steamed, fried, jhol & kothey momos, dim sum, wontons, laphing, thukpa, wok-tossed noodles, fried rice and starters in Bhubaneswar, Cuttack & Jatni."
         />
+        <link rel="canonical" href="https://narprafoods.com/menu" />
       </Helmet>
 
       <main className="bg-ink min-h-screen pb-28 md:pb-16">
