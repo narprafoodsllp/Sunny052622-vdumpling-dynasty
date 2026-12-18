@@ -1,0 +1,21 @@
+name: Live site status check
+
+# Reads status codes from the live sites after each deploy, or on demand
+# from the Actions tab. It only reads pages; it changes nothing.
+on:
+  workflow_dispatch: {}
+  workflow_run:
+    workflows: ["Build & Deploy to Hostinger"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  live-check:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read live status codes
+        run: tests/live-check.sh
