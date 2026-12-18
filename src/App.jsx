@@ -1,4 +1,4 @@
-import { menuPages } from './data/menuPages.js';
+import { allMenuPages } from './data/menuPages.js';
 import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Outlet, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { HelmetProvider } from 'react-helmet-async';
@@ -111,7 +111,7 @@ export const AppContent = () => {
                 <AnnouncementPopup />
               </>
             } />
-            {menuPages.map(page => (
+            {allMenuPages.map(page => (
               <Route key={page.path} path={page.path} element={<MenuPage key={page.path} page={page} />} />
             ))}
             <Route path="/menu" element={<MenuPage onOpenOutletModal={goToContact} />} />
