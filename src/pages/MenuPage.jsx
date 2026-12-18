@@ -1,4 +1,4 @@
-import { menuPages } from '../data/menuPages.js';
+import { menuPages, dishPages, includesDish } from '../data/menuPages.js';
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Search, X, Phone, ShoppingBag } from 'lucide-react';
@@ -60,13 +60,14 @@ const MenuItemCard = ({ item }) => (
       </p>
     )}
     <span className="mt-auto pt-3 text-[10px] font-bold tracking-widest uppercase text-white/25">
-      {item.subCategory}
+      {item.subCategory === 'Thupka' ? 'Thukpa' : item.subCategory}
     </span>
   </article>
 );
 
 /* ── Page ──────────────────────────────────────────────────────────────── */
 const MenuPage = ({ page }) => {
+  const related = dishPages.filter(d => d.category === page?.category && d !== page);
   const title = page ? page.title + ' | VDumpling Dynasty Menu' : 'Menu | VDumpling Dynasty — Mo:Mo, Dim Sum, Noodles & More';
   const description = page ? page.description + ' VDumpling Dynasty in Bhubaneswar, Cuttack and Jatni.' : 'Explore the full VDumpling Dynasty menu — steamed, fried, jhol & kothey momos, dim sum, wontons, laphing, thukpa, wok-tossed noodles, fried rice and starters in Bhubaneswar, Cuttack & Jatni.';
   const canonical = 'https://narprafoods.com' + (page?.path || '/menu');
@@ -81,7 +82,7 @@ const MenuPage = ({ page }) => {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return MENU_ITEMS.filter((i) => {
-      if (page && i.category !== page.category) return false;
+      if (page && !includesDish(page, i)) return false;
       if (!matchesDiet(i, diet)) return false;
       if (!q) return true;
       // Match both raw POS spelling ("momo") and brand spelling ("mo:mo")
@@ -147,15 +148,20 @@ const MenuPage = ({ page }) => {
             <p className="mt-3 text-white/50 max-w-xl text-sm sm:text-base">
               {page ? page.description : <>{MENU_ITEMS.length} dishes — Mo:Mo, dim sum, wok-tossed noodles, rice, starters, soups &amp; more. Happiness is free.</>}
             </p>
+            {!!related.length && (
+              <nav aria-label="Related dishes" className="flex flex-wrap gap-x-5 gap-y-2 mt-4">
+                {related.map(d => <a key={d.path} href={d.path} className="text-lantern underline underline-offset-4">{d.title}</a>)}
+              </nav>
+            )}
           </div>
         </section>
 
         {/* ── Sticky filter bar ─────────────────────────────────────── */}
         <div className="sticky top-[57px] sm:top-[61px] z-30 bg-ink/90 backdrop-blur-lg border-b border-white/10 py-3">
           <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-3">
-            <div className="flex gap-2.5">
+            <div className="flex flex-col sm:flex-row gap-2.5">
               {/* Search */}
-              <label className="relative flex-1 max-w-md">
+              <label className="relative min-w-0 sm:flex-1 max-w-md">
                 <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40" />
                 <input
                   type="search"
