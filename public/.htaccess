@@ -1,10 +1,25 @@
+# Each public page is built ahead of time as its own HTML file
+# (/menu -> menu.html, /outlets/jatni -> outlets/jatni.html), so its title,
+# canonical link and text are in the raw HTML. See scripts/prerender.mjs.
+DirectoryIndex index.html
+DirectorySlash Off
+
 RewriteEngine On
 RewriteBase /
-RewriteRule ^index\.html$ - [L]
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
-RewriteCond %{REQUEST_FILENAME} !-l
-RewriteRule . /index.html [L]
+
+# One address per page: /menu/ -> /menu
+RewriteRule ^(.+)/$ /$1 [R=301,L]
+
+# Files that exist are served as they are
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^ - [L]
+
+# A pre-built page for this address
+RewriteCond %{DOCUMENT_ROOT}/$1.html -f
+RewriteRule ^(.+)$ /$1.html [L]
+
+# Everything else: the empty app shell (admin, scan-and-order, calculator)
+RewriteRule . /shell.html [L]
 
 # Set proper MIME types
 AddType text/css .css

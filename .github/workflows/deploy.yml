@@ -28,6 +28,16 @@ jobs:
       - name: Build site
         run: npm run build
 
+      # Nothing is deployed unless every page was built correctly
+      - name: Check the built pages
+        run: npm test
+
+      - name: Check the server rules on a local Apache
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq apache2
+          tests/apache-check.sh
+
       - name: Deploy to Hostinger via FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:

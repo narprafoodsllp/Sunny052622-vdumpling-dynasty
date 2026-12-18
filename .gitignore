@@ -29,3 +29,4 @@ generated-codes
 
 # Netlify CLI local state
 .netlify
+.ssr

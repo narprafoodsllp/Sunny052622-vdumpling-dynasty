@@ -30,14 +30,14 @@ const BlogPostPage = ({ onOpenOutletModal }) => {
                 <meta property="og:type" content="article" />
                 <meta property="og:title" content={post.seo.title} />
                 <meta property="og:description" content={post.seo.description} />
-                <meta property="og:image" content={window.location.origin + post.image} />
+                <meta property="og:image" content={`https://narprafoods.com${post.image}`} />
                 <meta property="og:url" content={`https://narprafoods.com/blog/${post.slug}`} />
 
                 {/* Twitter */}
                 <meta name="twitter:card" content="summary_large_image" />
                 <meta name="twitter:title" content={post.seo.title} />
                 <meta name="twitter:description" content={post.seo.description} />
-                <meta name="twitter:image" content={window.location.origin + post.image} />
+                <meta name="twitter:image" content={`https://narprafoods.com${post.image}`} />
 
                 {/* Article Structured Data (JSON-LD) */}
                 <script type="application/ld+json">
