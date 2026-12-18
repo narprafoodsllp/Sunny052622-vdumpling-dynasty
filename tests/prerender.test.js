@@ -1,3 +1,4 @@
+import { menuPages } from '../src/data/menuPages.js';
 // Checks the built site (run `npm run build` first): every public page must
 // exist as its own HTML file with its own title, description, canonical link
 // and readable text, without relying on JavaScript.
@@ -17,7 +18,7 @@ const count = (html, re) => (html.match(re) || []).length;
 const text = (html) => html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&');
 
 const routes = [
-  '/', '/menu', '/contact', '/outlets', '/blog', '/terms', '/privacy', '/refund', '/shipping',
+  '/', '/menu', ...menuPages.map(page => page.path), '/contact', '/outlets', '/blog', '/terms', '/privacy', '/refund', '/shipping',
   ...OUTLETS.filter((o) => !o.comingSoon).map((o) => `/outlets/${o.id}`),
   ...blogPosts.map((p) => `/blog/${p.slug}`),
 ];
@@ -83,4 +84,16 @@ test('the not-found page is built, not indexable, and links back into the site',
   assert.equal(count(html, /<link[^>]+rel="canonical"/g), 0, 'no canonical on a missing page');
   assert.equal(count(html, /<meta[^>]+property="og:url"/g), 0);
   for (const href of ['/menu', '/outlets', '/contact']) assert.ok(html.includes(`href="${href}"`), href);
+});
+
+test('category pages cover the POS menu, are linked and contain the correct number of dishes', () => {
+  assert.deepEqual(menuPages.map(p => p.category).sort(), [...MENU_CATEGORIES].sort());
+  const sitemap = readFileSync(join(dist, 'sitemap.xml'), 'utf8');
+  for (const { category, path } of menuPages) {
+    const items = MENU_ITEMS.filter(item => item.category === category);
+    assert.ok(items.length && page('/menu').includes(`href="${path}"`), path);
+    assert.ok(sitemap.includes(`<loc>${SITE}${path}</loc>`), path);
+    for (const item of items) assert.ok(page(path).replaceAll('<!-- -->', '').includes('₹' + item.price), item.name);
+    assert.equal(count(page(path), /<article\b/g), items.length, path);
+  }
 });
