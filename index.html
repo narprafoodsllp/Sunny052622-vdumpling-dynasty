@@ -54,56 +54,24 @@
     <!-- Font stylesheet with display=swap for better performance -->
     <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
 
-    <!-- JSON-LD Structured Data -->
+    <!-- Structured data: the brand, once, on every page. Each outlet page adds
+         its own Restaurant block (src/pages/OutletPage.jsx). Keep in step with src/data/brand.js -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "Restaurant",
+      "@type": "Organization",
+      "@id": "https://narprafoods.com/#organization",
       "name": "VDumpling Dynasty",
-      "url": "https://narprafoods.com",
+      "legalName": "Naraprabha Foods LLP",
+      "url": "https://narprafoods.com/",
       "logo": "https://narprafoods.com/images/logo-circle.png",
       "image": "https://narprafoods.com/images/hero/main-hero.jpg",
-      "description": "Odisha's first homegrown Mo:Mo brand. Nepalese momos, dim sum, wok-tossed noodles, fried rice, thukpa and Pan-Asian mains & sides.",
-      "servesCuisine": ["Nepalese", "Tibetan", "Pan-Asian"],
-      "sameAs": ["https://www.instagram.com/vdumplingdynasty/"],
-      "priceRange": "₹₹",
-      "telephone": "+91-9040018192",
+      "description": "Asian and Himalayan quick-service restaurant brand from Odisha: Mo:Mo, dim sum, thukpa, soups, noodles, fried rice, starters and combos, with outlets in Bhubaneswar, Cuttack and Jatni.",
+      "foundingDate": "2023",
       "email": "ceo@narprafoods.com",
-      "address": [
-        {
-          "@type": "PostalAddress",
-          "streetAddress": "Near Anandaban Park, Kalinganagar",
-          "addressLocality": "Bhubaneswar",
-          "addressRegion": "Odisha",
-          "postalCode": "751003",
-          "addressCountry": "IN"
-        },
-        {
-          "@type": "PostalAddress",
-          "streetAddress": "Galaxia Garden, Infocity, Patia",
-          "addressLocality": "Bhubaneswar",
-          "addressRegion": "Odisha",
-          "postalCode": "751024",
-          "addressCountry": "IN"
-        },
-        {
-          "@type": "PostalAddress",
-          "streetAddress": "Near Water Tank, Saheed Nagar",
-          "addressLocality": "Bhubaneswar",
-          "addressRegion": "Odisha",
-          "postalCode": "751007",
-          "addressCountry": "IN"
-        },
-        {
-          "@type": "PostalAddress",
-          "streetAddress": "Sec-9, CDA",
-          "addressLocality": "Cuttack",
-          "addressRegion": "Odisha",
-          "postalCode": "753014",
-          "addressCountry": "IN"
-        }
-      ],
-      "openingHours": ["Mo-Su 12:00-14:30", "Mo-Su 16:30-23:00"]
+      "telephone": "+91-9040018192",
+      "areaServed": ["Bhubaneswar", "Cuttack", "Jatni"],
+      "sameAs": ["https://www.instagram.com/vdumplingdynasty/"]
     }
     </script>
   </head>

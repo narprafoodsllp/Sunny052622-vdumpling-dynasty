@@ -12,6 +12,7 @@ import {
   getMapEmbedUrl,
   getOutletPath,
   getOutletById,
+  ORGANIZATION_ID,
 } from '../data';
 
 // What each kitchen is known for — links through to the full menu
@@ -65,11 +66,8 @@ const buildSchema = (outlet) => ({
     opens: h.opens,
     closes: h.closes,
   })),
-  parentOrganization: {
-    '@type': 'Organization',
-    name: 'VDumpling Dynasty',
-    url: SITE_URL,
-  },
+  // The brand itself is described once, site-wide, in index.html
+  parentOrganization: { '@id': ORGANIZATION_ID },
 });
 
 const OutletPage = () => {

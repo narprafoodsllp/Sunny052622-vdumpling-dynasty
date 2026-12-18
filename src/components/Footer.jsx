@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Phone, Mail, MapPin, Facebook, Instagram, ArrowUpRight } from 'lucide-react';
 import { OUTLETS, getOutletPath } from '../data';
+import { SOCIAL_LINKS } from '../data/brand';
 import { ELITE_ENABLED } from '../config/features';
 
 const Footer = () => (
@@ -38,10 +39,12 @@ const Footer = () => (
                            className="w-10 h-10 rounded-full bg-white/5 hover:bg-crimson flex items-center justify-center text-white transition-colors duration-300">
                             <Instagram size={17} />
                         </a>
-                        <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" aria-label="Facebook"
+                        {SOCIAL_LINKS.facebook && (
+                        <a href={SOCIAL_LINKS.facebook} target="_blank" rel="noopener noreferrer" aria-label="Facebook"
                            className="w-10 h-10 rounded-full bg-white/5 hover:bg-crimson flex items-center justify-center text-white transition-colors duration-300">
                             <Facebook size={17} />
                         </a>
+                        )}
                     </div>
                 </div>
 

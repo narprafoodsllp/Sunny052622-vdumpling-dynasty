@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { X, Menu, Phone, Instagram, Facebook } from 'lucide-react';
+import { SOCIAL_LINKS } from '../data/brand';
 import OrderOnlineModal from './OrderOnlineModal';
 import { ELITE_ENABLED } from '../config/features';
 
@@ -190,7 +191,9 @@ const Header = ({ onOpenOutletModal }) => {
                             </a>
                             <span className="flex items-center gap-4">
                                 <a href="https://www.instagram.com/vdumplingdynasty/" target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="hover:text-white transition-colors"><Instagram size={18} /></a>
-                                <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" aria-label="Facebook" className="hover:text-white transition-colors"><Facebook size={18} /></a>
+                                {SOCIAL_LINKS.facebook && (
+                                    <a href={SOCIAL_LINKS.facebook} target="_blank" rel="noopener noreferrer" aria-label="Facebook" className="hover:text-white transition-colors"><Facebook size={18} /></a>
+                                )}
                             </span>
                         </div>
                         <p className="mt-5 text-[11px] tracking-mega uppercase text-white/30">
