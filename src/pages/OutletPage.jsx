@@ -1,3 +1,4 @@
+import { dishPages } from '../data/menuPages.js';
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link, Navigate, useParams } from 'react-router-dom';
@@ -254,6 +255,11 @@ const OutletPage = () => {
                 </li>
               ))}
             </ul>
+            {!outlet.momoOnly && (
+              <nav className="flex flex-wrap gap-x-5 gap-y-3 mt-5" aria-label="Browse dishes and prices">
+                {dishPages.map(d => <Link key={d.path} className="text-nepal-red font-semibold underline text-sm" to={d.path}>{d.title}</Link>)}
+              </nav>
+            )}
             <Link to="/menu" className="inline-block mt-6 text-nepal-red font-bold text-sm hover:underline">
               See the full menu with prices →
             </Link>
