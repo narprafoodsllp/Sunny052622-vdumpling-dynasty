@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { X, MapPin, ChevronRight, Info } from 'lucide-react';
-import { OUTLETS } from '../data/outlets';
+import { ACTIVE_OUTLETS, canOrderOnline } from '../data/outlets';
 
 // Site-wide "Order Online" picker — choose an outlet, jump to its Petpooja
 // online menu (same destinations as the Scan & Order page).
@@ -54,7 +54,7 @@ const OrderOnlineModal = ({ isOpen, onClose }) => {
 
                 {/* Outlets */}
                 <div className="p-4 space-y-2.5 max-h-[55vh] overflow-y-auto">
-                    {OUTLETS.filter((o) => !o.comingSoon && o.orderUrl).map((o) => (
+                    {ACTIVE_OUTLETS.map((o) => canOrderOnline(o) ? (
                         <a
                             key={o.id}
                             href={o.orderUrl}
@@ -72,6 +72,19 @@ const OrderOnlineModal = ({ isOpen, onClose }) => {
                             </span>
                             <ChevronRight size={17} className="text-white/30 group-hover:text-crimson group-hover:translate-x-0.5 transition-all flex-shrink-0" />
                         </a>
+                    ) : (
+                        <div key={o.id} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+                            <span className="w-10 h-10 rounded-xl bg-white/10 text-white/50 flex items-center justify-center flex-shrink-0">
+                                <MapPin size={17} />
+                            </span>
+                            <span className="flex-1 min-w-0">
+                                <span className="block font-display font-bold text-white">{o.name.replace('VDD ', '')}</span>
+                                <span className="block text-white/60 text-xs mt-0.5">Online ordering opens soon</span>
+                            </span>
+                            <a href={`tel:${o.phone}`} className="rounded-full border border-white/20 text-white text-xs font-bold px-3 py-2 hover:border-crimson transition-colors flex-shrink-0">
+                                Call to order
+                            </a>
+                        </div>
                     ))}
                 </div>
 

@@ -3,6 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import NotFoundPage from './NotFoundPage';
 import { MapPin, Phone, Clock, Navigation, UtensilsCrossed, Award } from 'lucide-react';
+import { canOrderOnline } from '../data/outlets';
 import {
   OUTLETS,
   OUTLET_HOURS,
@@ -196,7 +197,7 @@ const OutletPage = () => {
               >
                 <Phone className="w-4 h-4" /> Call the outlet
               </a>
-              {outlet.orderUrl && (
+              {canOrderOnline(outlet) && (
                 <a
                   href={outlet.orderUrl}
                   target="_blank"
@@ -207,6 +208,11 @@ const OutletPage = () => {
                 </a>
               )}
             </div>
+            {!canOrderOnline(outlet) && outlet.orderingNote && (
+              <p className="mt-4 text-sm text-gray-600 bg-gray-50 border border-gray-100 rounded-xl px-4 py-3">
+                {outlet.orderingNote}
+              </p>
+            )}
           </div>
 
           {/* Map */}
