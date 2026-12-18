@@ -1,0 +1,65 @@
+name: Verify published VDD menu and domain baseline
+on:
+  push:
+    branches: ['seo/dish-discovery']
+    paths: ['.github/workflows/vdd-live-audit.yml']
+permissions: {}
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Record old domain responses without following redirects
+        run: |
+          for base in http://dumplingdynasty.in https://dumplingdynasty.in http://www.dumplingdynasty.in https://www.dumplingdynasty.in; do
+            for path in / /menu /outlets/jatni /robots.txt /sitemap.xml; do
+              curl -sS --max-time 10 -o /dev/null -w '%{url_effective} %{http_code} %{redirect_url}\n' "$base$path" || true
+            done
+          done
+      - name: Check live sitemap and initial HTML
+        run: |
+          python3 - <<'PY'
+          import urllib.request as web, xml.etree.ElementTree as xml, re
+          origin='https://narprafoods.com'
+          urls=[el.text for el in xml.fromstring(web.urlopen(origin+'/sitemap.xml',timeout=15).read()).findall('.//{*}loc')]
+          categories=[u for u in urls if u.startswith(origin+'/menu/')]
+          print('Sitemap',len(urls),len(categories))
+          assert len(set(categories))==11
+          total=0
+          for u in categories:
+              with web.urlopen(u,timeout=15) as r:
+                  html=r.read().decode()
+                  n=html.count('<article')
+                  print(u,r.status,n)
+                  assert r.geturl()==u and r.status==200 and n and ('rel="canonical" href="'+u+'"') in html and 'noindex' not in html
+                  total+=n
+          assert total==135
+          PY
+      - name: Mobile menu and filters on deployed site
+        if: always()
+        run: |
+          npm install --ignore-scripts --no-save playwright-core@1.55.0
+          node <<'JS'
+          const {chromium}=require('playwright-core');
+          const assert=require('node:assert/strict');
+          (async()=>{
+            const b=await chromium.launch({channel:'chrome',headless:true});
+            try {
+              const p=await b.newPage({viewport:{width:375,height:812},isMobile:true,hasTouch:true});
+              await p.goto('https://narprafoods.com/menu',{waitUntil:'networkidle'});
+              assert.equal(await p.locator('article').count(),135);
+              await p.locator('h2 a[href="/menu/mains"]').click();
+              await p.waitForLoadState('networkidle');
+              assert.equal(await p.locator('article').count(),21);
+              await p.getByRole('button',{name:'🟢 Veg',exact:true}).click();
+              await p.getByRole('searchbox').fill('fried rice');
+              await p.locator('article').nth(1).waitFor();
+              assert.equal(await p.locator('article').count(),2);
+              assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+              await p.locator('a[href="/menu/starters"]').first().click();
+              await p.waitForLoadState('networkidle');
+              assert.equal(await p.locator('article').count(),25);
+              console.log('Mobile navigation, search and filters passed');
+            }finally{await b.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
