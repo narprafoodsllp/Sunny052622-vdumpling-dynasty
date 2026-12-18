@@ -21,6 +21,7 @@ const ShippingPage = lazy(() => import('./pages/ShippingPage'));
 const ContactPage = lazy(() => import('./pages/ContactPage'));
 const OutletsPage = lazy(() => import('./pages/OutletsPage'));
 const OutletPage = lazy(() => import('./pages/OutletPage'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 // Loading fallback component
 const PageLoader = () => (
@@ -120,6 +121,8 @@ export const AppContent = () => {
             <Route path="/contact"  element={<ContactPage />} />
             <Route path="/outlets"  element={<OutletsPage />} />
             <Route path="/outlets/:outletId" element={<OutletPage />} />
+            {/* Any other address: a real not-found page (the server sends 404) */}
+            <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>
       </Suspense>
