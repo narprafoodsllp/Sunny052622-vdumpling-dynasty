@@ -7,6 +7,7 @@
 //   /menu          -> dist/menu.html
 //   /outlets/jatni -> dist/outlets/jatni.html
 //   dist/shell.html = the empty app shell, for pages that are app-only
+//   dist/404.html   = the not-found page, sent with a 404 status
 import { build } from 'vite';
 import react from '@vitejs/plugin-react';
 import { mkdir, readFile, writeFile, rm } from 'node:fs/promises';
@@ -39,7 +40,7 @@ export function buildPage(template, { html, helmet }, pageUrl) {
     .map((part) => (part ? part.toString() : ''))
     .filter(Boolean)
     .join('\n    ');
-  if (!/property="og:url"/.test(head)) {
+  if (pageUrl && !/property="og:url"/.test(head)) {
     head += `\n    <meta property="og:url" content="${pageUrl}" />`;
   }
   let page = template;
@@ -83,6 +84,12 @@ async function main() {
     await mkdir(dirname(out), { recursive: true });
     await writeFile(out, page);
   }
+  // The not-found page: any address that is not a real page renders it.
+  // The server sends this file with a 404 status.
+  const missing = await render('/this-page-does-not-exist');
+  if (!missing.html.includes('Page not found')) throw new Error('Not-found page did not render');
+  await writeFile(join(dist, '404.html'), buildPage(template, missing, null));
+
   await rm(ssrOut, { recursive: true, force: true });
   console.log(`Pre-rendered ${routes.length} pages`);
 }

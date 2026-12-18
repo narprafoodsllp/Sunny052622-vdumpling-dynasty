@@ -75,3 +75,12 @@ test('the app shell for app-only pages is not indexable and is empty', () => {
   assert.match(shell, /name="robots" content="noindex, nofollow"/);
   assert.match(shell, /<div id="root"><\/div>/);
 });
+
+test('the not-found page is built, not indexable, and links back into the site', () => {
+  const html = readFileSync(join(dist, '404.html'), 'utf8');
+  assert.match(html, /<title[^>]*>Page not found/);
+  assert.match(html, /name="robots" content="noindex, follow"/);
+  assert.equal(count(html, /<link[^>]+rel="canonical"/g), 0, 'no canonical on a missing page');
+  assert.equal(count(html, /<meta[^>]+property="og:url"/g), 0);
+  for (const href of ['/menu', '/outlets', '/contact']) assert.ok(html.includes(`href="${href}"`), href);
+});

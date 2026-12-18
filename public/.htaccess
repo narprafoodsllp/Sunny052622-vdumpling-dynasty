@@ -18,8 +18,11 @@ RewriteRule ^ - [L]
 RewriteCond %{DOCUMENT_ROOT}/$1.html -f
 RewriteRule ^(.+)$ /$1.html [L]
 
-# Everything else: the empty app shell (admin, scan-and-order, calculator)
-RewriteRule . /shell.html [L]
+# App-only pages: the empty app shell. Add any new app-only address here.
+RewriteRule ^(admin|scan-and-order|vdd-elite|calculator)$ /shell.html [L]
+
+# Anything else is not a page: send the not-found page with a 404 status
+ErrorDocument 404 /404.html
 
 # Set proper MIME types
 AddType text/css .css

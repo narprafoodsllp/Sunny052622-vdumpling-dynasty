@@ -1,8 +1,9 @@
 import React from 'react';
-import { useParams, Navigate, Link } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { blogPosts } from '../data/blogPosts';
 import { ArrowLeft, Clock, User } from 'lucide-react';
+import NotFoundPage from './NotFoundPage';
 
 const BlogPostPage = ({ onOpenOutletModal }) => {
     const { slug } = useParams();
@@ -15,7 +16,7 @@ const BlogPostPage = ({ onOpenOutletModal }) => {
     }, [post]);
 
     if (!post) {
-        return <Navigate to="/blog" replace />;
+        return <NotFoundPage />;
     }
 
     return (

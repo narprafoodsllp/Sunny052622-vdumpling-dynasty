@@ -1,6 +1,7 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link, Navigate, useParams } from 'react-router-dom';
+import NotFoundPage from './NotFoundPage';
 import { MapPin, Phone, Clock, Navigation, UtensilsCrossed, Award } from 'lucide-react';
 import {
   OUTLETS,
@@ -75,7 +76,10 @@ const OutletPage = () => {
   const { outletId } = useParams();
   const outlet = getOutletById(outletId);
 
-  if (!outlet || outlet.comingSoon) {
+  if (!outlet) {
+    return <NotFoundPage />;
+  }
+  if (outlet.comingSoon) {
     return <Navigate to="/outlets" replace />;
   }
 
