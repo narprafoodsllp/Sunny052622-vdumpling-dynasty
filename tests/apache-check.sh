@@ -27,7 +27,12 @@ DocumentRoot "$ROOT/dist"
 </Directory>
 CONF
 apache2 -f "$WORK/httpd.conf" -k start
-trap '[ -n "${HOLD:-}" ] && sleep "$HOLD"; apache2 -f "$WORK/httpd.conf" -k stop >/dev/null 2>&1 || true' EXIT
+cleanup() {
+  [ -n "${HOLD:-}" ] && sleep "$HOLD"
+  apache2 -f "$WORK/httpd.conf" -k stop >/dev/null 2>&1 || true
+  for _ in 1 2 3 4 5 6 7 8 9 10; do [ -f "$WORK/httpd.pid" ] || break; sleep 0.5; done
+}
+trap cleanup EXIT
 sleep 1
 fail=0
 check() { # path expected-status [text that must appear | Location that must match]
@@ -57,4 +62,6 @@ check /scan-and-order 200 '<div id="root"></div>'
 check /vdd-elite 200 '<div id="root"></div>'
 check '/vdd-elite?code=ABC' 200 '<div id="root"></div>'
 check /calculator 200 '<div id="root"></div>'
+check /menu/extra 200 '<div id="root"></div>'
+check /outlets/jatni/extra 200 '<div id="root"></div>'
 exit $fail
