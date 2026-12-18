@@ -1,0 +1,26 @@
+name: Validate menu category pages
+on:
+  push:
+    branches: ['seo/menu-category-pages']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - name: Verify Apache rewrites and category URLs
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq apache2
+          sed -i '/^exit \$fail/i check /menu/mains 200 "Noodles"\ncheck /menu/starters 200 "Starters"\ncheck /menu/tibetan-delights 200 "Tibetan"' tests/apache-check.sh
+          bash tests/apache-check.sh
