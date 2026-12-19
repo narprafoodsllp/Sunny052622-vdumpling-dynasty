@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { OUTLETS } from '../src/data/outlets.js';
+import { OUTLETS, getMapUrl } from '../src/data/outlets.js';
 import { blogPosts } from '../src/data/blogPosts.js';
 import { MENU_ITEMS, MENU_CATEGORIES } from '../src/data/menuData.js';
 
@@ -135,5 +135,23 @@ test('two outlet pages pilot broader dish discovery without changing the other t
       assert.ok(title.startsWith('Mo:Mo in '), title);
       assert.ok(h1.startsWith('Mo:Mo in '), h1);
     }
+  }
+});
+
+test('matched outlet place IDs pin directions to the correct listing; unresolved outlets keep address-specific searches', () => {
+  const expected = {
+  "patia": "ChIJ088Mi3cJGToRg22w732OcCE",
+  "kalinganagar": "ChIJm1hReQWpGToRwIgwbymhK8M",
+  "saheednagar": "ChIJPSQXNnwJGToR88rJuFLJ3Rs",
+  "cuttack": "ChIJSxgEHvQRGToRC0aXgJAKVkg"
+};
+  for (const outlet of OUTLETS.filter(o => !o.comingSoon)) {
+    const url = new URL(getMapUrl(outlet));
+    assert.equal(url.hostname, 'www.google.com');
+    assert.equal(url.searchParams.get('api'), '1');
+    assert.ok(url.searchParams.get('query').includes('VDumpling Dynasty'));
+    const id = expected[outlet.id];
+    assert.equal(url.searchParams.get('query_place_id'), id ?? null);
+    assert.ok(page('/outlets/' + outlet.id).includes(getMapUrl(outlet).replaceAll('&', '&amp;')));
   }
 });
