@@ -1,3 +1,4 @@
+import Measurement from './Measurement.jsx';
 import { allMenuPages } from './data/menuPages.js';
 import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Outlet, Navigate, useLocation, useNavigate } from 'react-router-dom';
@@ -145,6 +146,7 @@ const App = () => {
     <HelmetProvider>
       <Router>
         <AppContent />
+        <Measurement />
       </Router>
     </HelmetProvider>
   );
