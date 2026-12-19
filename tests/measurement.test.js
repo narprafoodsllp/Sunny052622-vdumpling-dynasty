@@ -25,11 +25,14 @@ test('single script, manual views, no raw URL, stop and remove cookies', () => {
   stopMeasurement(true);
   send('call_click');
   assert.equal(scripts.length, 1);
-  assert.equal(window.dataLayer[1][2].send_page_view, false);
-  const events = window.dataLayer.filter(e => e[0] === 'event');
+  assert.equal(window.vddLayer[2][2].send_page_view, false);
+  assert.equal(window.vddLayer[0][1].send_page_view, false);
+  assert.equal(new URL(scripts[0].src).searchParams.get('l'), 'vddLayer');
+  assert.equal(window.dataLayer, undefined);
+  const events = window.vddLayer.filter(e => e[0] === 'event');
   assert.deepEqual(events.map(e => e[1]), ['page_view','directions_click','page_view','swiggy_click']);
   assert.equal(events[3][2].vdd_outlet, 'patia');
-  assert.ok(!JSON.stringify(window.dataLayer).includes('private'));
+  assert.ok(!JSON.stringify(window.vddLayer).includes('private'));
   assert.equal(cookies.length, 2);
   assert.ok(window['ga-disable-G-VH8CM5EP7D']);
 });
