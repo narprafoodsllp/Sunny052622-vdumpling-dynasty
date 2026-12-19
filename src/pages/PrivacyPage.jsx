@@ -40,7 +40,7 @@ const PrivacyPage = () => (
             <li><strong>Contact information</strong> — name, mobile number, email address (e.g., when you register for VDD Elite or contact us)</li>
             <li><strong>Date of birth</strong> — for VDD Elite membership age verification</li>
             <li><strong>Payment information</strong> — processed entirely by Cashfree Payments; we do not store card or bank details</li>
-            <li><strong>Usage data</strong> — browser type, IP address, pages visited, collected via standard web analytics</li>
+            <li><strong>Usage data</strong> — optional Google Analytics data, including browser type, public pages viewed and clicks on call, directions and delivery links</li>
           </ul>
         </Section>
 
@@ -90,8 +90,11 @@ const PrivacyPage = () => (
 
         <Section title="8. Cookies">
           <p>
-            Our website may use cookies to improve your browsing experience. You can disable cookies in your browser settings;
-            however, some features of the site may not function correctly without them.
+            We store your analytics choice in this browser. If you allow Google Analytics, Google uses
+            cookies to distinguish visits and receives device and browsing information, including your IP
+            address when connecting. We count clicks, not completed orders or calls. You can decline and
+            still use the website. To withdraw consent, choose “Disable Google Analytics” below the footer
+            on the homepage. This stops future measurement in this browser and clears our Analytics cookies.
           </p>
         </Section>
 
