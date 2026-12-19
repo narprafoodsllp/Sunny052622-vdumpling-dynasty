@@ -37,6 +37,23 @@ const MOMO_SIGNATURES = [
   { name: 'Dumplings & shumai', note: 'Open-top shumai and steamed dumplings' },
 ];
 
+// Pilot broader food discovery in two markets. Keep public paths, verified
+// business names, address/hours, schema IDs and ordering configuration unchanged.
+const MENU_DISCOVERY_PILOT = {
+  saheednagar: {
+    heading: 'Momos, noodles & fried rice in Saheed Nagar, Bhubaneswar',
+    title: 'Momos, Noodles & Rice in Saheed Nagar | VDumpling Dynasty',
+    description: 'Explore momos, garlic noodles, fried rice, chilli chicken and meal combos at VDumpling Dynasty, Station Road, Saheed Nagar, Bhubaneswar. View the menu and prices.',
+    intro: 'Choose garlic or Schezwan noodles, veg or chicken fried rice, and meal combos with starters. Tibetan thukpa and laphing are also on the menu alongside our Mo:Mo range.',
+  },
+  jatni: {
+    heading: 'Momos, thukpa & noodles in Jatni',
+    title: 'Momos, Thukpa & Noodles in Jatni | VDumpling Dynasty',
+    description: 'Explore Himalayan momos, thukpa, Schezwan noodles, fried rice and starters at VDumpling Dynasty, near Union Bank, Jatni. View the menu and prices.',
+    intro: 'Near Union Bank on Kolkata Sweet Lane, explore Tibetan thukpa, veg or chicken noodles, fried rice, laphing and Pan-Asian starters alongside Himalayan Mo:Mo.',
+  },
+};
+
 const placeLabel = (outlet) =>
   outlet.city === outlet.area ? outlet.area : `${outlet.area}, ${outlet.city}`;
 
@@ -98,8 +115,10 @@ const OutletPage = () => {
     ? 'Mo:Mo and dumplings'
     : 'Mo:Mo, thukpa, laphing, noodles and Pan-Asian starters';
   const pageUrl = `${SITE_URL}${getOutletPath(outlet)}`;
-  const title = `Mo:Mo in ${place} | VDumpling Dynasty ${outlet.area}`;
-  const description = `VDumpling Dynasty ${outlet.area}: ${cuisineLine} at ${outlet.shortAddress}. Open ${OUTLET_HOURS_TEXT}. No mayo. Omfed or Amul paneer. Swiggy Best in Mo:Mo '25 & '26.`;
+  const pilot = outlet.momoOnly ? undefined : MENU_DISCOVERY_PILOT[outlet.id];
+  const title = pilot?.title ?? `Mo:Mo in ${place} | VDumpling Dynasty ${outlet.area}`;
+  const heading = pilot?.heading ?? `Mo:Mo in ${place}`;
+  const description = pilot?.description ?? `VDumpling Dynasty ${outlet.area}: ${cuisineLine} at ${outlet.shortAddress}. Open ${OUTLET_HOURS_TEXT}. No mayo. Omfed or Amul paneer. Swiggy Best in Mo:Mo '25 & '26.`;
   const others = OUTLETS.filter((o) => o.id !== outlet.id && !o.comingSoon);
 
   return (
@@ -125,9 +144,20 @@ const OutletPage = () => {
             VDumpling Dynasty · {outlet.city}
           </p>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 mb-3">
-            Mo:Mo in {place}
+            {heading}
           </h1>
           <p className="text-gray-600 mb-6 leading-relaxed">{outlet.intro}</p>
+          {pilot && (
+            <div className="bg-white rounded-xl border border-gray-100 px-5 py-4 mb-6">
+              <p className="text-sm text-gray-700 leading-relaxed">{pilot.intro}</p>
+              <nav className="mt-3 flex flex-wrap gap-x-4 gap-y-2" aria-label="Explore our menu with prices">
+                <Link className="text-nepal-red font-semibold underline text-sm" to="/menu/mains">Noodles &amp; fried rice</Link>
+                <Link className="text-nepal-red font-semibold underline text-sm" to="/menu/starters">Starters &amp; sides</Link>
+                <Link className="text-nepal-red font-semibold underline text-sm" to="/menu/combos">Meal combos</Link>
+                <Link className="text-nepal-red font-semibold underline text-sm" to="/menu/tibetan-delights">Tibetan dishes</Link>
+              </nav>
+            </div>
+          )}
 
           <div className="flex items-center gap-2 text-sm text-gray-700 bg-amber-50 border border-amber-100 rounded-xl px-4 py-3 mb-6">
             <Award className="w-4 h-4 text-lantern flex-shrink-0" />
