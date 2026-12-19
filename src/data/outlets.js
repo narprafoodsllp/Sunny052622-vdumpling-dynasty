@@ -15,6 +15,7 @@ export const OUTLET_HOURS_TEXT = '12:00 PM – 2:30 PM and 4:30 PM – 11:00 PM,
 export const OUTLETS = [
     {
         id: 'kalinganagar',
+        mapsPlaceId: 'ChIJm1hReQWpGToRwIgwbymhK8M',
         name: 'VDD Kalinganagar',
         area: 'Kalinganagar',
         city: 'Bhubaneswar',
@@ -33,6 +34,7 @@ export const OUTLETS = [
     },
     {
         id: 'patia',
+        mapsPlaceId: 'ChIJ088Mi3cJGToRg22w732OcCE',
         name: 'VDD Patia',
         area: 'Patia',
         city: 'Bhubaneswar',
@@ -51,6 +53,7 @@ export const OUTLETS = [
     },
     {
         id: 'saheednagar',
+        mapsPlaceId: 'ChIJPSQXNnwJGToR88rJuFLJ3Rs',
         name: 'VDD Saheed Nagar',
         area: 'Saheed Nagar',
         city: 'Bhubaneswar',
@@ -72,6 +75,7 @@ export const OUTLETS = [
     },
     {
         id: 'cuttack',
+        mapsPlaceId: 'ChIJSxgEHvQRGToRC0aXgJAKVkg',
         name: 'VDD Cuttack',
         area: 'CDA Sector 9',
         city: 'Cuttack',
@@ -114,11 +118,13 @@ export const ACTIVE_OUTLETS = OUTLETS.filter((o) => !o.comingSoon);
 
 // Helper to get the Google Maps link for an outlet.
 // When an outlet has `mapsUrl` (the share link of its verified Google Business
-// Profile), that is used. Until then it falls back to a Maps search.
+// Profile), that is used. Otherwise use a matched public Place ID when known,
+// falling back to an address-specific search where identity is still unverified.
 export const getMapUrl = (outlet) => {
     if (outlet.mapsUrl) return outlet.mapsUrl;
     const query = encodeURIComponent(outlet.mapQuery || outlet.address);
-    return `https://www.google.com/maps/search/?api=1&query=${query}`;
+    const place = outlet.mapsPlaceId ? `&query_place_id=${encodeURIComponent(outlet.mapsPlaceId)}` : '';
+    return `https://www.google.com/maps/search/?api=1&query=${query}${place}`;
 };
 
 // Embeddable map for an outlet page (no API key needed)
