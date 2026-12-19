@@ -25,7 +25,7 @@ const PrivacyPage = () => (
         </div>
 
         <h1 className="text-3xl font-extrabold text-gray-900 mb-2">Privacy Policy</h1>
-        <p className="text-gray-400 text-sm mb-8">Last updated: April 2026 &nbsp;|&nbsp; Narprabha Foods LLP</p>
+        <p className="text-gray-400 text-sm mb-8">Last updated: December 2026 &nbsp;|&nbsp; Narprabha Foods LLP</p>
 
         <Section title="1. Introduction">
           <p>
