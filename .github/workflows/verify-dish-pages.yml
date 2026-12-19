@@ -1,0 +1,27 @@
+name: Validate dish discovery
+on:
+  push:
+    branches: ['seo/dish-discovery']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - name: Verify Apache rewrites and category URLs
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq apache2
+          sed -i '/^exit \$fail/i check /menu/mains 200 "Noodles"\ncheck /menu/starters 200 "Starters"\ncheck /menu/tibetan-delights 200 "Tibetan"' tests/apache-check.sh
+          sed -i '/^exit \$fail/i check /menu/noodles 200 "Keema Noodles"\ncheck /menu/fried-rice 200 "Fried Rice"\ncheck /menu/thukpa 200 "Chicken Thukpa"\ncheck /menu/laphing 200 "Veg Laphing"\ncheck /menu/chicken-starters 200 "Chilli Chicken"' tests/apache-check.sh
+          bash tests/apache-check.sh

@@ -1,4 +1,4 @@
-import { menuPages } from './data/menuPages.js';
+import { allMenuPages } from './data/menuPages.js';
 // Build-time entry: renders one URL of the site to HTML so each page can be
 // shipped as a ready-made file. Used only by scripts/prerender.mjs.
 import { Buffer } from 'node:buffer';
@@ -15,7 +15,7 @@ export const SITE_URL = 'https://narprafoods.com';
 export function publicRoutes() {
   return [
     '/',
-    '/menu', ...menuPages.map(page => page.path),
+    '/menu', ...allMenuPages.map(page => page.path),
     '/contact',
     '/outlets',
     ...OUTLETS.filter((o) => !o.comingSoon).map((o) => `/outlets/${o.id}`),
