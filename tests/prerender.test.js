@@ -114,3 +114,26 @@ test('dish collections match the menu, sitemap, category and outlet links', () =
     }
   }
 });
+
+test('two outlet pages pilot broader dish discovery without changing the other three titles', () => {
+  const pilotExpect = {
+    saheednagar: ['Momos, Noodles & Rice in Saheed Nagar', 'Momos, noodles & fried rice in Saheed Nagar'],
+    jatni: ['Momos, Thukpa & Noodles in Jatni', 'Momos, thukpa & noodles in Jatni'],
+  };
+  for (const outlet of OUTLETS.filter(o => !o.comingSoon)) {
+    const html = page('/outlets/' + outlet.id);
+    const title = text(html.match(/<title[^>]*>[\s\S]*?<\/title>/)[0]).trim();
+    const h1 = text(html.match(/<h1[\s\S]*?<\/h1>/)[0]).trim();
+    if (pilotExpect[outlet.id]) {
+      const [expectedTitle, expectedHeading] = pilotExpect[outlet.id];
+      assert.ok(title.startsWith(expectedTitle), title);
+      assert.ok(h1.startsWith(expectedHeading), h1);
+      for (const href of ['/menu/mains', '/menu/starters', '/menu/combos', '/menu/tibetan-delights']) {
+        assert.ok(html.includes(`href="${href}"`), outlet.id + ' ' + href);
+      }
+    } else {
+      assert.ok(title.startsWith('Mo:Mo in '), title);
+      assert.ok(h1.startsWith('Mo:Mo in '), h1);
+    }
+  }
+});
