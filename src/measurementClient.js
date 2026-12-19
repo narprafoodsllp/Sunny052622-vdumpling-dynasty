@@ -1,7 +1,7 @@
 const id = 'G-VH8CM5EP7D';
 const disable = 'ga-disable-' + id;
 let previous = null;
-function tag() { window.dataLayer.push(arguments); }
+function tag() { window.vddLayer.push(arguments); }
 
 export function stopMeasurement(clear = false) {
   window[disable] = true;
@@ -22,7 +22,10 @@ export function measure(page, origin) {
     vdd_path: page, vdd_outlet: page.startsWith('/outlets/') ? page.split('/')[2] : 'none'
   };
   if (!document.getElementById(id)) {
-    window.dataLayer = window.dataLayer || [];
+    window.vddLayer = window.vddLayer || [];
+    // Set defaults before the upgraded Google container's initialization trigger.
+    tag('set', { send_page_view: false, allow_google_signals: false,
+      allow_ad_personalization_signals: false, cookie_domain: 'none' });
     tag('js', new Date());
     tag('config', id, { ...details, send_page_view: false, cookie_domain: 'none',
       allow_google_signals: false, allow_ad_personalization_signals: false });
@@ -30,7 +33,7 @@ export function measure(page, origin) {
     script.id = id;
     script.async = true;
     script.referrerPolicy = 'no-referrer';
-    script.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
+    script.src = 'https://www.googletagmanager.com/gtag/js?id=' + id + '&l=vddLayer';
     document.head.appendChild(script);
   }
   if (page !== previous) {
