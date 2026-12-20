@@ -27,9 +27,19 @@ const schema = (html) =>
   [...html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
 const CHANNEL_IDS = ['petpooja', 'swiggy', 'zomato', 'whatsapp', 'call'];
 const kalinga = OUTLETS.find((o) => o.id === 'kalinganagar');
+const EXPECTED_SWIGGY = {
+  kalinganagar: 'https://www.swiggy.com/city/bhubaneswar/vdumpling-dynasty-khandagiri-rest933384',
+  patia: 'https://www.swiggy.com/city/bhubaneswar/vdumpling-dynasty-patia-rest1062897',
+  saheednagar: 'https://www.swiggy.com/city/bhubaneswar/vdumpling-dynasty-sahid-nagar-rest1329516',
+  cuttack: 'https://www.swiggy.com/city/cuttack/vdumpling-dynasty-cda-rest1391306',
+  jatni: 'https://www.swiggy.com/city/a/a-rest1469185',
+};
+const enabledSwiggy = (id) => id !== 'jatni';
+// Isolate channel toggle tests from production channel choices.
+const baseline = Object.fromEntries(Object.entries(OUTLET_ORDERING).map(([id, settings]) => [id, { ...settings, swiggy: { ...settings.swiggy, enabled: false } }]));
 const withSetting = (outletId, channel, setting) => ({
-  ...OUTLET_ORDERING,
-  [outletId]: { ...OUTLET_ORDERING[outletId], [channel]: setting },
+  ...baseline,
+  [outletId]: { ...baseline[outletId], [channel]: setting },
 });
 
 test('every outlet has a setting for all five channels', () => {
@@ -41,13 +51,17 @@ test('every outlet has a setting for all five channels', () => {
   }
 });
 
-test('current decision: Petpooja Scan & Order is off everywhere; call to order is on', () => {
+test('verified Swiggy storefronts and call enabled; Petpooja and other channels remain off', () => {
   for (const outlet of ACTIVE_OUTLETS) {
-    assert.equal(hasChannel(outlet, 'petpooja'), false, outlet.id);
-    assert.deepEqual(getOrderingChannels(outlet).map((c) => c.id), ['call'], outlet.id);
-    assert.equal(getOrderingChannels(outlet)[0].href, `tel:${outlet.phone}`);
+    const channels = getOrderingChannels(outlet);
+    const ids = enabledSwiggy(outlet.id) ? ['swiggy', 'call'] : ['call'];
+    assert.deepEqual(channels.map((c) => c.id), ids, outlet.id);
+    assert.equal(channels.find((c) => c.id === 'call').href, `tel:${outlet.phone}`);
+    assert.equal(OUTLET_ORDERING[outlet.id].swiggy.url, EXPECTED_SWIGGY[outlet.id]);
+    if (enabledSwiggy(outlet.id)) assert.equal(channels.find((c) => c.id === 'swiggy').href, EXPECTED_SWIGGY[outlet.id]);
+    for (const id of ['petpooja', 'zomato', 'whatsapp']) assert.equal(hasChannel(outlet, id), false, outlet.id);
   }
-  assert.equal(anyOnlineOrdering(ACTIVE_OUTLETS), false);
+  assert.equal(anyOnlineOrdering(ACTIVE_OUTLETS), true);
 });
 
 test('the Petpooja links are kept for reactivation', () => {
@@ -92,29 +106,42 @@ test('a channel with no verified link is never shown, even when enabled', () => 
   }
 });
 
-test('the built site shows no link for a channel that is off', () => {
+test('the built site shows no links for disabled channels or unverified storefronts', () => {
+  const allowed = Object.entries(EXPECTED_SWIGGY).filter(([id]) => enabledSwiggy(id)).map(([, url]) => url);
   for (const file of htmlFiles(dist)) {
     const html = readFileSync(file, 'utf8');
-    for (const host of ['petpooja.com', 'swiggy.com', 'zomato.com', 'wa.me']) {
-      assert.ok(!new RegExp(`href="https?://[^"]*${host.replace('.', '\\.')}`).test(html), `${file} links to ${host}`);
+    for (const match of html.matchAll(/href="(https?:\/\/[^"]+)"/g)) {
+      const url = new URL(match[1]);
+      const isHost = (host) => url.hostname === host || url.hostname.endsWith('.' + host);
+      for (const host of ['petpooja.com', 'zomato.com', 'wa.me']) {
+        assert.ok(!isHost(host), file + ' links to ' + host);
+      }
+      if (isHost('swiggy.com')) assert.ok(allowed.includes(match[1]), file + ' links to unverified Swiggy URL');
     }
-    assert.ok(!/>\s*Order online\s*</i.test(html.replace(/<svg[\s\S]*?<\/svg>/g, '')), `${file} offers online ordering`);
+    assert.ok(!html.includes(EXPECTED_SWIGGY.jatni), file + ' exposes unverified Jatni storefront');
   }
 });
 
-test('structured data carries no ordering action while online ordering is off', () => {
-  for (const file of htmlFiles(dist)) {
-    const raw = readFileSync(file, 'utf8');
-    assert.ok(!raw.includes('OrderAction'), file);
-    for (const block of schema(raw)) assert.equal(block.potentialAction, undefined, file);
+test('structured data carries exactly the enabled outlet ordering actions', () => {
+  for (const outlet of ACTIVE_OUTLETS) {
+    const restaurants = schema(page(outlet.id)).filter((block) => block['@type'] === 'Restaurant');
+    assert.equal(restaurants.length, 1, outlet.id);
+    assert.deepEqual(restaurants[0].potentialAction,
+      enabledSwiggy(outlet.id) ? [{'@type': 'OrderAction', name: 'Order on Swiggy', target: EXPECTED_SWIGGY[outlet.id]}] : undefined,
+      outlet.id);
   }
 });
 
-test('every outlet page still says how to order, and links to the full menu', () => {
+test('every outlet page lists call and only verified Swiggy ordering, and links to full menu', () => {
   for (const outlet of ACTIVE_OUTLETS) {
     const html = page(outlet.id);
-    assert.ok(html.includes(`tel:${outlet.phone}`), `${outlet.id} phone link`);
-    assert.ok(html.replace(/<[^>]+>/g, '').includes(`To order from ${outlet.area}, call`), `${outlet.id} how to order`);
+    assert.ok(html.includes('tel:' + outlet.phone), outlet.id + ' phone link');
+    if (enabledSwiggy(outlet.id)) {
+      assert.ok(html.includes('href="' + EXPECTED_SWIGGY[outlet.id] + '"'), outlet.id + ' Swiggy link');
+      assert.ok(html.includes('Order on Swiggy'), outlet.id + ' Swiggy label');
+    } else {
+      assert.ok(html.replace(/<[^>]+>/g, '').includes('To order from ' + outlet.area + ', call'), outlet.id + ' how to order');
+    }
     assert.ok(html.includes('href="/menu"'));
   }
   assert.ok(page('jatni').includes('Kolkata Sweet Lane'));

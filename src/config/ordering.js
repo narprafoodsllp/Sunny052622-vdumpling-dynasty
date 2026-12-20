@@ -23,27 +23,28 @@ export const ORDERING_CHANNELS = {
 
 // Petpooja Scan & Order was switched off by management in December 2026.
 // The links are kept so it can be switched back on per outlet.
-// Swiggy, Zomato and WhatsApp are off until each outlet's exact link or
-// number is confirmed and filled in.
+// Swiggy is the exclusive delivery partner. Only verified customer storefronts
+// are enabled; Jatni's POS-listed storefront is held off pending public verification.
+// Zomato and WhatsApp are not enabled. This does not change POS availability.
 // `call` uses the outlet's phone number from src/data/outlets.js.
 export const OUTLET_ORDERING = {
     kalinganagar: {
         petpooja: { enabled: false, url: 'https://vdumplingdynasty.petpooja.com/menu' },
-        swiggy: { enabled: false, url: null },
+        swiggy: { enabled: true, url: 'https://www.swiggy.com/city/bhubaneswar/vdumpling-dynasty-khandagiri-rest933384' },
         zomato: { enabled: false, url: null },
         whatsapp: { enabled: false, number: null },
         call: { enabled: true },
     },
     patia: {
         petpooja: { enabled: false, url: 'https://vddynasty.petpooja.com/menu' },
-        swiggy: { enabled: false, url: null },
+        swiggy: { enabled: true, url: 'https://www.swiggy.com/city/bhubaneswar/vdumpling-dynasty-patia-rest1062897' },
         zomato: { enabled: false, url: null },
         whatsapp: { enabled: false, number: null },
         call: { enabled: true },
     },
     saheednagar: {
         petpooja: { enabled: false, url: 'https://vddsaheednagar.petpooja.com/menu' },
-        swiggy: { enabled: false, url: null },
+        swiggy: { enabled: true, url: 'https://www.swiggy.com/city/bhubaneswar/vdumpling-dynasty-sahid-nagar-rest1329516' },
         zomato: { enabled: false, url: null },
         whatsapp: { enabled: false, number: null },
         call: { enabled: true },
@@ -51,15 +52,15 @@ export const OUTLET_ORDERING = {
     cuttack: {
         // This link is the same as Patia's. Confirm Cuttack's own link before enabling.
         petpooja: { enabled: false, url: 'https://vddynasty.petpooja.com/menu' },
-        swiggy: { enabled: false, url: null },
+        swiggy: { enabled: true, url: 'https://www.swiggy.com/city/cuttack/vdumpling-dynasty-cda-rest1391306' },
         zomato: { enabled: false, url: null },
         whatsapp: { enabled: false, number: null },
         call: { enabled: true },
     },
     jatni: {
-        // Online ordering for Jatni has not started. Fill in the link, then enable.
+        // Petpooja Scan & Order remains disabled. Verify the public Swiggy URL before enabling.
         petpooja: { enabled: false, url: null },
-        swiggy: { enabled: false, url: null },
+        swiggy: { enabled: false, url: 'https://www.swiggy.com/city/a/a-rest1469185' },
         zomato: { enabled: false, url: null },
         whatsapp: { enabled: false, number: null },
         call: { enabled: true },

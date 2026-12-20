@@ -43,18 +43,18 @@ const TermsPage = () => (
 
         <Section title="3. Online Ordering">
           <p>
-            Clicking "Order Online" on our website redirects you to your selected outlet's ordering page, hosted by our POS partner <strong>Petpooja</strong>.
-            All food orders are placed and fulfilled through that platform. Narprabha Foods LLP is responsible for food preparation and quality;
-            Petpooja is responsible for the ordering interface.
+            Our website links to the ordering options available at each outlet. Delivery orders are placed on <strong>Swiggy</strong> where available.
+            Narprabha Foods LLP is responsible for food preparation and quality. The ordering interface is provided by the relevant platform.
+            Petpooja Scan &amp; Order is currently disabled.
           </p>
           <p>
-            Prices displayed on narprafoods.com are indicative. Final prices, including applicable taxes and packaging charges, are confirmed on the Petpooja ordering page.
+            The website menu shows our restaurant prices. Prices, taxes, packaging and other charges for an order placed on Swiggy are confirmed on that platform.
           </p>
         </Section>
 
         <Section title="4. Payments">
           <p>
-            Payments for online orders are processed securely by <strong>Cashfree Payments</strong>, a PCI DSS-compliant payment gateway.
+            For Swiggy orders, payment options are shown on Swiggy at checkout.
             Narprabha Foods LLP does not store any card or payment credentials.
             For VIP Card registrations on narprafoods.com, payments are processed through Cashfree's payment link infrastructure.
           </p>
