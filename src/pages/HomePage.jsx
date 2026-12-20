@@ -859,7 +859,7 @@ const Outlets = () => {
                     <a href="tel:+919040018192" className="inline-flex items-center justify-center gap-2 rounded-full bg-ink text-white font-bold px-7 py-4 hover:bg-royal transition-colors active:scale-[0.98]">
                         <Phone size={17} /> Call &amp; Order — +91 90400 18192
                     </a>
-                    <p className="text-ink/50 text-sm sm:ml-2">Also on Swiggy — search “VDumpling Dynasty”.</p>
+                    <Link to="/outlets" className="text-crimson font-bold text-sm sm:ml-2 hover:underline">Order on Swiggy — choose your outlet <span aria-hidden="true">→</span></Link>
                 </div>
             </div>
         </section>
