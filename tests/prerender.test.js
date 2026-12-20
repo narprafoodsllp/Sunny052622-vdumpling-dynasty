@@ -138,7 +138,7 @@ test('two outlet pages pilot broader dish discovery without changing the other t
   }
 });
 
-test('matched outlet place IDs pin directions to the correct listing; unresolved outlets keep address-specific searches', () => {
+test('all five outlets use matched Google Maps listing links', () => {
   const expected = {
   "patia": "ChIJ088Mi3cJGToRg22w732OcCE",
   "kalinganagar": "ChIJm1hReQWpGToRwIgwbymhK8M",
@@ -148,6 +148,11 @@ test('matched outlet place IDs pin directions to the correct listing; unresolved
   for (const outlet of OUTLETS.filter(o => !o.comingSoon)) {
     const url = new URL(getMapUrl(outlet));
     assert.equal(url.hostname, 'www.google.com');
+    if (outlet.id === 'jatni') {
+      assert.equal(getMapUrl(outlet), 'https://www.google.com/maps/place/VDumpling+Dynasty/data=!4m2!3m1!1s0x3a19af8eeb2d3941:0x6087af563ec97536');
+      assert.ok(page('/outlets/jatni').includes(getMapUrl(outlet)));
+      continue;
+    }
     assert.equal(url.searchParams.get('api'), '1');
     assert.ok(url.searchParams.get('query').includes('VDumpling Dynasty'));
     const id = expected[outlet.id];
