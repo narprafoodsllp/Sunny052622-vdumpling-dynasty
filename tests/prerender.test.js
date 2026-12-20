@@ -160,3 +160,25 @@ test('all five outlets use matched Google Maps listing links', () => {
     assert.ok(page('/outlets/' + outlet.id).includes(getMapUrl(outlet).replaceAll('&', '&amp;')));
   }
 });
+
+test('dish collection titles support local searches and the full menu links directly to them', () => {
+  for (const dish of dishPages) {
+    const html = page(dish.path);
+    const title = text(html.match(/<title[^>]*>[\s\S]*?<\/title>/)[0]).trim();
+    assert.equal(title, `${dish.title} in Bhubaneswar, Cuttack & Jatni | VDumpling Dynasty`);
+    assert.ok(page('/menu').includes(`href="${dish.path}"`), dish.path);
+  }
+});
+
+test('every menu collection has an accessible outlet chooser with current location links', () => {
+  for (const collection of [...menuPages, ...dishPages]) {
+    const html = page(collection.path);
+    const section = html.match(/<section[^>]*aria-labelledby="menu-outlets-heading"[^>]*>[\s\S]*?<\/section>/);
+    assert.ok(section, collection.path);
+    assert.match(text(section[0]), /standard menu is served at all five/);
+    for (const outlet of OUTLETS.filter(o => !o.comingSoon)) {
+      assert.ok(section[0].includes(`href="/outlets/${outlet.id}"`), outlet.id);
+      assert.ok(text(section[0]).includes(outlet.shortAddress), outlet.shortAddress);
+    }
+  }
+});
