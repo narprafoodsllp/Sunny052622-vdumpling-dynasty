@@ -4,7 +4,7 @@ import { Helmet } from 'react-helmet-async';
 import { Search, X, Phone, ShoppingBag } from 'lucide-react';
 import { MENU_ITEMS, MENU_CATEGORIES, CATEGORY_LABELS } from '../data/menuData';
 import OrderOnlineModal from '../components/OrderOnlineModal';
-import { ACTIVE_OUTLETS } from '../data/outlets';
+import { ACTIVE_OUTLETS, getOutletPath } from '../data/outlets';
 import { anyOnlineOrdering } from '../config/ordering';
 
 const ONLINE_ORDERING = anyOnlineOrdering(ACTIVE_OUTLETS);
@@ -68,7 +68,11 @@ const MenuItemCard = ({ item }) => (
 /* ── Page ──────────────────────────────────────────────────────────────── */
 const MenuPage = ({ page }) => {
   const related = dishPages.filter(d => d.category === page?.category && d !== page);
-  const title = page ? page.title + ' | VDumpling Dynasty Menu' : 'Menu | VDumpling Dynasty — Mo:Mo, Dim Sum, Noodles & More';
+  // Pilot local-intent titles on the five dish collections, retaining the
+  // established titles on the full menu, category pages and outlet pages.
+  const title = page?.keyword
+    ? `${page.title} in Bhubaneswar, Cuttack & Jatni | VDumpling Dynasty`
+    : page ? page.title + ' | VDumpling Dynasty Menu' : 'Menu | VDumpling Dynasty — Mo:Mo, Dim Sum, Noodles & More';
   const description = page ? page.description + ' VDumpling Dynasty in Bhubaneswar, Cuttack and Jatni.' : 'Explore the full VDumpling Dynasty menu — steamed, fried, jhol & kothey momos, dim sum, wontons, laphing, thukpa, wok-tossed noodles, fried rice and starters in Bhubaneswar, Cuttack & Jatni.';
   const canonical = 'https://narprafoods.com' + (page?.path || '/menu');
   const [query, setQuery] = useState('');
@@ -250,6 +254,13 @@ const MenuPage = ({ page }) => {
                   <span className="text-white/30 text-sm font-semibold">{items.length}</span>
                   <span className="flex-1 h-px bg-gradient-to-r from-crimson/50 to-transparent" aria-hidden="true" />
                 </div>
+                {!page && dishPages.some(d => d.category === cat) && (
+                  <nav aria-label={`Browse ${CATEGORY_LABELS[cat] || cat} collections`} className="flex flex-wrap gap-x-5 gap-y-2 mb-5">
+                    {dishPages.filter(d => d.category === cat).map(d => (
+                      <a key={d.path} href={d.path} className="text-lantern text-sm underline underline-offset-4 hover:text-white">{d.title}</a>
+                    ))}
+                  </nav>
+                )}
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
                   {items.map((item) => <MenuItemCard key={item.id} item={item} />)}
                 </div>
@@ -257,6 +268,29 @@ const MenuPage = ({ page }) => {
             ))
           )}
         </div>
+
+        {/* Customers arriving directly from food searches can choose their nearest outlet.
+            The standard menu is shared; outlet pages contain current hours and order options. */}
+        {page && (
+          <section aria-labelledby="menu-outlets-heading" className="max-w-7xl mx-auto px-5 sm:px-8 mt-12">
+            <h2 id="menu-outlets-heading" className="font-display font-extrabold text-white text-2xl sm:text-3xl">
+              Find this menu near you
+            </h2>
+            <p className="mt-2 text-sm text-white/70">
+              Our standard menu is served at all five VDumpling Dynasty outlets in Bhubaneswar, Cuttack and Jatni. Choose a location for opening hours, directions and ordering options.
+            </p>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {ACTIVE_OUTLETS.map(outlet => (
+                <li key={outlet.id}>
+                  <a href={getOutletPath(outlet)} className="block rounded-2xl bg-white/[0.04] border border-white/[0.1] p-4 hover:border-lantern focus-visible:outline focus-visible:outline-lantern">
+                    <span className="block font-display font-bold text-lantern">{outlet.area}{outlet.city !== outlet.area ? `, ${outlet.city}` : ''}</span>
+                    <span className="mt-1 block text-sm text-white/70">{outlet.shortAddress}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {/* ── Order strip ───────────────────────────────────────────── */}
         <div className="max-w-7xl mx-auto px-5 sm:px-8 mt-16">
