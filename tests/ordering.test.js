@@ -32,9 +32,9 @@ const EXPECTED_SWIGGY = {
   patia: 'https://www.swiggy.com/city/bhubaneswar/vdumpling-dynasty-patia-rest1062897',
   saheednagar: 'https://www.swiggy.com/city/bhubaneswar/vdumpling-dynasty-sahid-nagar-rest1329516',
   cuttack: 'https://www.swiggy.com/city/cuttack/vdumpling-dynasty-cda-rest1391306',
-  jatni: 'https://www.swiggy.com/city/a/a-rest1469185',
+  jatni: 'https://www.swiggy.com/city/bhubaneswar/vdumpling-dynasty-jatni-rest1469185',
 };
-const enabledSwiggy = (id) => id !== 'jatni';
+const enabledSwiggy = (id) => Object.hasOwn(EXPECTED_SWIGGY, id);
 // Isolate channel toggle tests from production channel choices.
 const baseline = Object.fromEntries(Object.entries(OUTLET_ORDERING).map(([id, settings]) => [id, { ...settings, swiggy: { ...settings.swiggy, enabled: false } }]));
 const withSetting = (outletId, channel, setting) => ({
@@ -118,7 +118,6 @@ test('the built site shows no links for disabled channels or unverified storefro
       }
       if (isHost('swiggy.com')) assert.ok(allowed.includes(match[1]), file + ' links to unverified Swiggy URL');
     }
-    assert.ok(!html.includes(EXPECTED_SWIGGY.jatni), file + ' exposes unverified Jatni storefront');
   }
 });
 

@@ -24,7 +24,7 @@ export const ORDERING_CHANNELS = {
 // Petpooja Scan & Order was switched off by management in December 2026.
 // The links are kept so it can be switched back on per outlet.
 // Swiggy is the exclusive delivery partner. Only verified customer storefronts
-// are enabled; Jatni's POS-listed storefront is held off pending public verification.
+// are enabled for all five operational outlets.
 // Zomato and WhatsApp are not enabled. This does not change POS availability.
 // `call` uses the outlet's phone number from src/data/outlets.js.
 export const OUTLET_ORDERING = {
@@ -58,9 +58,9 @@ export const OUTLET_ORDERING = {
         call: { enabled: true },
     },
     jatni: {
-        // Petpooja Scan & Order remains disabled. Verify the public Swiggy URL before enabling.
+        // Petpooja Scan & Order remains disabled.
         petpooja: { enabled: false, url: null },
-        swiggy: { enabled: false, url: 'https://www.swiggy.com/city/a/a-rest1469185' },
+        swiggy: { enabled: true, url: 'https://www.swiggy.com/city/bhubaneswar/vdumpling-dynasty-jatni-rest1469185' },
         zomato: { enabled: false, url: null },
         whatsapp: { enabled: false, number: null },
         call: { enabled: true },
