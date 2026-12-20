@@ -94,6 +94,7 @@ export const OUTLETS = [
     },
     {
         id: 'jatni',
+        mapsUrl: 'https://www.google.com/maps/place/VDumpling+Dynasty/data=!4m2!3m1!1s0x3a19af8eeb2d3941:0x6087af563ec97536',
         name: 'VDD Jatni',
         area: 'Jatni',
         city: 'Jatni',
